@@ -11,49 +11,45 @@
                                 </div>
                                 <div class="text-center">
                                     @if (session('status'))
-                                        <div class="mb-4 font-medium text-sm text-green-600">
-                                            {{ session('status') }}
-                                        </div>
+                                    <div class="mb-4 font-medium text-sm text-green-600">
+                                        {{ session('status') }}
+                                    </div>
                                     @endif
                                     @error('message')
-                                        <div class="alert alert-danger text-sm" role="alert">
-                                            {{ $message }}
-                                        </div>
+                                    <div class="alert alert-danger text-sm" role="alert">
+                                        {{ $message }}
+                                    </div>
                                     @enderror
                                 </div>
                                 <div class="card-body">
-                                    <form role="form" class="text-start" method="POST" action="{{ url('signin') }}"
-                                        id="adminLoginForm">
+                                    <form role="form" class="text-start" method="POST" action="{{ url('signin') }}" id="adminLoginForm">
                                         @csrf
-                                        <label>Email Address</label>
-                                        <div class="mb-3">
-                                            <input type="email" id="email" name="email" class="form-control"
-                                                placeholder="Enter your email address" aria-label="Email"
-                                                aria-describedby="email-addon">
+
+                                        <div id="step-login">
+                                            <label>Username/Email/Mobile</label>
+                                            <div class="mb-3">
+                                                <input type="text" id="identifier" name="identifier" class="form-control" placeholder="Enter your Username/Email/Mobile" required>
+                                            </div>
+
+                                            <label>Password</label>
+                                            <div class="mb-3">
+                                                <input type="password" id="password" name="password" class="form-control" placeholder="Enter password" required>
+                                            </div>
                                         </div>
 
-                                        <label>Password</label>
-                                        <div class="mb-3">
-                                            <input type="password" id="password" name="password" class="form-control"
-                                                placeholder="Enter password" aria-label="Password"
-                                                aria-describedby="password-addon">
+                                        <div id="step-otp" style="display:none;">
+                                            <label>Enter OTP</label>
+                                            <div class="mb-3">
+                                                <input type="text" id="otp" name="otp" class="form-control" placeholder="4-digit OTP">
+                                            </div>
                                         </div>
-
-                                        {{-- <div class="d-flex align-items-center">
-                                            <a href="{{ route('password.request') }}"
-                                                class="text-xs font-weight-bold ms-auto">
-                                                Forgot password
-                                            </a>
-                                        </div> --}}
 
                                         <div id="responseMessage" class="mt-2"></div>
 
                                         <div class="text-center">
-                                            <button type="submit" id="loginBtn"
-                                                class="btn btn-dark w-100 mt-4 mb-3">Sign in</button>
+                                            <button type="submit" id="loginBtn" class="btn btn-dark w-100 mt-4 mb-3">Sign in</button>
                                         </div>
                                     </form>
-
                                 </div>
                             </div>
                         </div>
@@ -72,40 +68,39 @@
 </x-guest-layout>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
-$(function () {
-    $("#adminLoginForm").on("submit", function (e) {
-        e.preventDefault();
+    $(function() {
+        $("#adminLoginForm").on("submit", function(e) {
+            e.preventDefault();
 
-        let form = $(this);
-        let btn = $("#loginBtn");
-        let msgBox = $("#responseMessage");
+            let form = $(this);
+            let btn = $("#loginBtn");
+            let msgBox = $("#responseMessage");
 
-        btn.prop("disabled", true).text("Signing in...");
+            btn.prop("disabled", true).text("Signing in...");
 
-        $.ajax({
-            url: form.attr("action"),
-            method: "POST",
-            data: form.serialize(),
-            success: function (response) {
-                if (response.status) {
-                    msgBox.html("<p class='text-success'>Login successful. Redirecting...</p>");
-                    window.location.href = response.redirect;
-                } else {
-                    msgBox.html("<p class='text-danger'>" + response.message + "</p>");
+            $.ajax({
+                url: form.attr("action"),
+                method: "POST",
+                data: form.serialize(),
+                success: function(response) {
+                    if (response.status) {
+                        msgBox.html("<p class='text-success'>Login successful. Redirecting...</p>");
+                        window.location.href = response.redirect;
+                    } else {
+                        msgBox.html("<p class='text-danger'>" + response.message + "</p>");
+                    }
+                },
+                error: function(xhr) {
+                    let message = "Login failed. Please try again.";
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        message = xhr.responseJSON.message;
+                    }
+                    msgBox.html("<p class='text-danger'>" + message + "</p>");
+                },
+                complete: function() {
+                    btn.prop("disabled", false).text("Sign in");
                 }
-            },
-            error: function (xhr) {
-                let message = "Login failed. Please try again.";
-                if (xhr.responseJSON && xhr.responseJSON.message) {
-                    message = xhr.responseJSON.message;
-                }
-                msgBox.html("<p class='text-danger'>" + message + "</p>");
-            },
-            complete: function () {
-                btn.prop("disabled", false).text("Sign in");
-            }
+            });
         });
     });
-});
 </script>
-

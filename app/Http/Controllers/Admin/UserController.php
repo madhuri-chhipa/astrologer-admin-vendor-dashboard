@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Yajra\DataTables\Facades\DataTables;
-use App\Mail\User;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -24,15 +24,15 @@ class UserController extends Controller
     }
     public function getUsersData(Request $request)
     {
-       $query = User::query()
+        $query = User::query()
             ->select(['id', 'name', 'email', 'mobile_number', 'created_at'])
-            ->when($request->name,  fn ($q, $v) => $q->where('name', 'like', "%{$v}%"))
-            ->when($request->phone, fn ($q, $v) => $q->where('mobile_number', 'like', "%{$v}%"))
-            ->when($request->email, fn ($q, $v) => $q->where('email', 'like', "%{$v}%"));
+            ->when($request->name,  fn($q, $v) => $q->where('name', 'like', "%{$v}%"))
+            ->when($request->phone, fn($q, $v) => $q->where('mobile_number', 'like', "%{$v}%"))
+            ->when($request->email, fn($q, $v) => $q->where('email', 'like', "%{$v}%"));
 
         return DataTables::of($query)
             ->addIndexColumn()
-            ->editColumn('created_at', fn ($u) => optional($u->created_at)->format('d/m/y'))
+            ->editColumn('created_at', fn($u) => optional($u->created_at)->format('d/m/y'))
             ->addColumn('actions', function () {
                 return '<span class="text-secondary" title="Edit" aria-label="Edit">
                     <svg width="16" height="16" viewBox="0 0 15 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -54,66 +54,90 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name'          => 'required|string|max:100',
-            'email'         => 'required|email|unique:users,email',
-            'mobile_number' => 'required|string|max:20|unique:users,mobile_number',
-            'password'      => 'required|min:6',
+            'first_name'       => 'required|string|max:100',
+            'last_name'        => 'nullable|string|max:100',
+            'email'            => 'required|email|unique:users,email',
+            'phone_number'     => 'required|string|max:20|unique:users,phone_number',
+            'password'         => 'required|min:6',
+            'gender'           => 'nullable|string|in:male,female,other',
+            'address_line_1'   => 'nullable|string|max:255',
+            'address_line_2'   => 'nullable|string|max:255',
+            'city'             => 'nullable|string|max:100',
+            'state'            => 'nullable|string|max:100',
+            'pincode'          => 'nullable|string|max:20',
+            'country'          => 'nullable|string|max:100',
+            'is_verified'      => 'nullable|boolean',
+            'profile_photo'    => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
-        User::create([
-            'name'          => $request->name,
-            'email'         => $request->email,
-            'mobile_number' => $request->mobile_number,
-            'password_hash' => Hash::make($request->password),
-            'gender'        => $request->gender,
-            'dob'           => $request->dob,
-            'timezone'      => $request->timezone,
-            'address_line1' => $request->address_line1,
-            'address_line2' => $request->address_line2,
-            'city'          => $request->city,
-            'state'         => $request->state,
-            'country'       => $request->country,
-            'postal_code'   => $request->postal_code,
-        ]);
+        $data = [
+            'first_name'      => $request->first_name,
+            'last_name'       => $request->last_name,
+            'email'           => $request->email,
+            'phone_number'    => $request->phone_number,
+            'password'        => Hash::make($request->password),
+            'gender'          => $request->gender,
+            'address_line_1'  => $request->address_line_1,
+            'address_line_2'  => $request->address_line_2,
+            'city'            => $request->city,
+            'state'           => $request->state,
+            'pincode'         => $request->pincode,
+            'country'         => $request->country,
+            'is_verified'     => 1,
+        ];
 
-        return redirect()->route('userslist')->with('success', 'User created successfully.');
+        if ($request->hasFile('profile_photo')) {
+            $data['profile_photo'] = $request->file('profile_photo')->store('users', 'public');
+        }
+
+        User::create($data);
+        return redirect()->route('users.list')->with('success', 'User created successfully.');
     }
 
     // Edit form
-    public function edit(User $user)
+    public function edit($id)
     {
+        $user = User::findOrFail($id);
         return view('users.edit', compact('user'));
     }
 
     // Update user
-    public function update(Request $request, User $user)
+    public function update(Request $request, $id)
     {
+        $user = User::findOrFail($id);
+
         $request->validate([
-            'name'          => 'required|string|max:100',
-            'email'         => 'required|email|unique:users,email,' . $user->id,
-            'mobile_number' => 'required|string|max:20|unique:users,mobile_number,' . $user->id,
+            'first_name'       => 'required|string|max:100',
+            'last_name'        => 'nullable|string|max:100',
+            'email'            => 'required|email|unique:users,email,' . $user->id,
+            'phone_number'     => 'required|string|max:20|unique:users,phone_number,' . $user->id,
+            'password'         => 'nullable|min:6',
+            'gender'           => 'nullable|string|in:male,female,other',
+            'address_line_1'   => 'nullable|string|max:255',
+            'address_line_2'   => 'nullable|string|max:255',
+            'city'             => 'nullable|string|max:100',
+            'state'            => 'nullable|string|max:100',
+            'pincode'          => 'nullable|string|max:20',
+            'country'          => 'nullable|string|max:100',
+            'is_verified'      => 'nullable|boolean',
+            'profile_photo'    => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
-        $user->update([
-            'name'          => $request->name,
-            'email'         => $request->email,
-            'mobile_number' => $request->mobile_number,
-            'gender'        => $request->gender,
-            'dob'           => $request->dob,
-            'timezone'      => $request->timezone,
-            'address_line1' => $request->address_line1,
-            'address_line2' => $request->address_line2,
-            'city'          => $request->city,
-            'state'         => $request->state,
-            'country'       => $request->country,
-            'postal_code'   => $request->postal_code,
-        ]);
+        $data = $request->except('password', 'profile_photo');
 
-        if ($request->password) {
-            $user->update(['password_hash' => Hash::make($request->password)]);
+        // Update password if provided
+        if ($request->filled('password')) {
+            $data['password'] = Hash::make($request->password);
         }
 
-        return redirect()->route('userslist')->with('success', 'User updated successfully.');
+        // Handle profile photo upload
+        if ($request->hasFile('profile_photo')) {
+            $data['profile_photo'] = $request->file('profile_photo')->store('users', 'public');
+        }
+
+        $user->update($data);
+
+        return redirect()->route('users.list')->with('success', 'User updated successfully.');
     }
 
     // Delete user

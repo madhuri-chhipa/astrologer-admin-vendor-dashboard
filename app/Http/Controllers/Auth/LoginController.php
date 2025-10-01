@@ -20,7 +20,6 @@ class LoginController extends Controller
         return view('auth.signin');
     }
 
-
     /**
      * Store a newly created resource in storage.
      *
@@ -29,7 +28,6 @@ class LoginController extends Controller
      */
     public function store(Request $request)
     {
-
         $credentials = $request->only('email', 'password');
 
         $rememberMe = $request->rememberMe ? true : false;
@@ -40,14 +38,10 @@ class LoginController extends Controller
             return redirect()->intended('/dashboard');
         }
 
-
-
         return back()->withErrors([
             'message' => 'The provided credentials do not match our records.',
         ])->withInput($request->only('email'));
     }
-
-
 
     /**
      * Remove the specified resource from storage.
