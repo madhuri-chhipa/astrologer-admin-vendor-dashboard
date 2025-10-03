@@ -60,7 +60,34 @@
 
     <link href="{{ asset('assets/css/nucleo-svg.css') }}" rel="stylesheet" />
     <!-- CSS Files -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
     <link id="pagestyle" href="{{ asset('assets/css/corporate-ui-dashboard.css?v=1.0.0') }}" rel="stylesheet" />
+    <style>
+        /* Force toastr background colors back */
+        .toast-success {
+            background-color: #51A351 !important;
+            /* green */
+            color: #fff !important;
+        }
+
+        .toast-error {
+            background-color: #BD362F !important;
+            /* red */
+            color: #fff !important;
+        }
+
+        .toast-info {
+            background-color: #2F96B4 !important;
+            /* blue */
+            color: #fff !important;
+        }
+
+        .toast-warning {
+            background-color: #F89406 !important;
+            /* orange */
+            color: #fff !important;
+        }
+    </style>
 </head>
 
 <body class="g-sidenav-show  bg-gray-100">
@@ -438,6 +465,33 @@
     <script async defer src="https://buttons.github.io/buttons.js"></script>
     <!-- Control Center for Corporate UI Dashboard: parallax effects, scripts for the example pages etc -->
     <script src="{{ asset('assets/js/corporate-ui-dashboard.min.js?v=1.0.0') }}"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script>
+        // ✅ Put options here (inside script, not style)
+        toastr.options = {
+            "closeButton": true,
+            "progressBar": true,
+            "timeOut": "5000",
+            "positionClass": "toast-top-right"
+        };
+
+        // ✅ Flash message handling
+        @if(session('success'))
+        toastr.success("{{ session('success') }}");
+        @endif
+
+        @if(session('error'))
+        toastr.error("{{ session('error') }}");
+        @endif
+
+        @if(session('warning'))
+        toastr.warning("{{ session('warning') }}");
+        @endif
+
+        @if(session('info'))
+        toastr.info("{{ session('info') }}");
+        @endif
+    </script>
 </body>
 
 </html>

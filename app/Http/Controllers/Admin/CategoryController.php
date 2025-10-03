@@ -28,7 +28,7 @@ class CategoryController extends Controller
     {
         $request->validate([
             'category_name' => 'required|string|max:255',
-            'parent_category_id' => 'nullable|exists:categories,category_id',
+            'parent_category_id' => 'nullable|exists:categories,id',
             'category_description' => 'nullable|string',
             'category_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'display_order' => 'nullable|integer',
@@ -39,7 +39,6 @@ class CategoryController extends Controller
         if ($request->hasFile('category_image')) {
             $imagePath = $request->file('category_image')->store('categories', 'public');
         }
-
         Category::create([
             'category_name' => $request->category_name,
             'parent_category_id' => $request->parent_category_id ?? null,
@@ -55,7 +54,10 @@ class CategoryController extends Controller
 
     public function edit($id)
     {
-        $category = Category::findOrFail($id);
+        $category = Category::find($id);
+        if(!$category) {
+            return redirect()->route('categories.index')->with('error', 'Category not found.');
+        }
         $categories = Category::whereNull('parent_category_id') // only top-level categories
             ->where('is_active', 1)
             ->orderBy('display_order', 'asc')
@@ -67,7 +69,7 @@ class CategoryController extends Controller
     {
         $request->validate([
             'category_name' => 'required|string|max:255',
-            'parent_category_id' => 'nullable|exists:categories,category_id',
+            'parent_category_id' => 'nullable|exists:categories,id',
             'category_description' => 'nullable|string',
             'category_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'display_order' => 'nullable|integer',

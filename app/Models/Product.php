@@ -38,10 +38,8 @@ class Product extends Model
         return $this->belongsTo(Category::class);
     }
 
-    // Optional helper: get subcategory name if stored as JSON/array
-    public function getSubcategoryNameAttribute()
+    public function subcategory()
     {
-        // if subcategory_id is numeric, it can be a reference; else return value
-        return $this->subcategory_id ?? null;
+        return $this->belongsTo(Category::class, 'subcategory_id');
     }
 }
