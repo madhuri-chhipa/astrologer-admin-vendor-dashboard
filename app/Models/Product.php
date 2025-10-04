@@ -15,12 +15,19 @@ class Product extends Model
         'name',
         'sku',
         'slug',
+        'tags',
+        'is_featured',
+        'is_trending',
+        'meta_tags',
+        'meta_keywords',
+        'meta_description',
         'original_price',
         'sale_price',
         'quantity',
         'short_description',
         'description',
-        'images',
+        'media',
+        'product_image',
         'attributes',
         'gst_slab',
         'status',
@@ -28,7 +35,6 @@ class Product extends Model
 
     protected $casts = [
         'images' => 'array',        // JSON array of image URLs
-        'attributes' => 'array',    // JSON key/value pairs for product attributes
         'status' => 'boolean',
     ];
 

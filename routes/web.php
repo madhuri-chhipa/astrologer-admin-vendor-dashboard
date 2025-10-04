@@ -4,6 +4,8 @@ use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AstrologerController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\CouponController;
+use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,9 +49,29 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/', [ProductController::class, 'index'])->name('products.index');
         Route::get('/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('/store', [ProductController::class, 'store'])->name('products.store');
+        Route::post('/media/upload', [ProductController::class, 'upload'])
+            ->name('products.media.upload');
         Route::get('/edit/{id}', [ProductController::class, 'edit'])->name('products.edit');
         Route::put('/update/{id}', [ProductController::class, 'update'])->name('products.update');
         Route::delete('/delete/{id}', [ProductController::class, 'destroy'])->name('products.destroy');
+    });
+    // Orders Routes
+    Route::prefix('orders')->group(function () {
+        Route::get('/', [OrderController::class, 'index'])->name('orders.index');
+        Route::get('/create', [OrderController::class, 'create'])->name('orders.create');
+        Route::post('/store', [OrderController::class, 'store'])->name('orders.store');
+        Route::get('/edit/{id}', [OrderController::class, 'edit'])->name('orders.edit');
+        Route::put('/update/{id}', [OrderController::class, 'update'])->name('orders.update');
+        Route::delete('/delete/{id}', [OrderController::class, 'destroy'])->name('orders.destroy');
+    });
+    // Coupons Routes
+    Route::prefix('coupons')->group(function () {
+        Route::get('/', [CouponController::class, 'index'])->name('coupons.index');
+        Route::get('/create', [CouponController::class, 'create'])->name('coupons.create');
+        Route::post('/store', [CouponController::class, 'store'])->name('coupons.store');
+        Route::get('/edit/{id}', [CouponController::class, 'edit'])->name('coupons.edit');
+        Route::put('/update/{id}', [CouponController::class, 'update'])->name('coupons.update');
+        Route::delete('/delete/{id}', [CouponController::class, 'destroy'])->name('coupons.destroy');
     });
 });
 Route::get('/wallet', fn() => view('wallet'))->name('wallet')->middleware('auth');
