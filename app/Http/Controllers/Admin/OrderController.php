@@ -40,42 +40,49 @@ class OrderController extends Controller
     {
         $users = User::all();
         $products = Product::all();
-        return view('orders.create', compact('users', 'products'));
+        $shippingCharges = config('constant.shippingCharges');
+        return view('orders.create', compact('users', 'products', 'shippingCharges'));
     }
-
-    // ✅ Store new order
     public function store(Request $request)
     {
-        $request->validate([
-            'user_id'         => 'nullable|exists:users,id',
-            'total_amount'    => 'required|numeric|min:0',
-            'billing_address' => 'required|string',
-            'shipping_address' => 'required|string',
-            'payment_method'  => 'required|in:Card,UPI,COD,Wallet',
-            'status'          => 'required|in:Pending,Processing,Shipped,Delivered,Cancelled,Refunded',
-            'payment_status'  => 'required|in:Paid,Unpaid,Failed,COD',
-            'products'        => 'required|json', // JSON array: [{id:1, quantity:2}, ...]
+        $validated = $request->validate([
+            'user_id'            => 'nullable|exists:users,id',
+            'status'             => 'required|in:Pending,Processing,Shipped,Delivered,Cancelled,Refunded',
+            'payment_status'     => 'required|in:Paid,Unpaid,Failed,COD',
+            'total_amount'       => 'required|numeric|min:0',
+            'billing_name'       => 'required|string|max:255',
+            'billing_phone'      => 'required|string|max:20',
+            'billing_street'     => 'required|string|max:255',
+            'billing_city'       => 'required|string|max:100',
+            'billing_pincode'    => 'required|string|max:20',
+            'billing_state'      => 'required|string|max:100',
+            'billing_country'    => 'required|string|max:100',
+            'shipping_name'      => 'nullable|string|max:255',
+            'shipping_phone'     => 'nullable|string|max:20',
+            'shipping_street'    => 'nullable|string|max:255',
+            'shipping_city'      => 'nullable|string|max:100',
+            'shipping_pincode'   => 'nullable|string|max:20',
+            'shipping_state'     => 'nullable|string|max:100',
+            'shipping_country'   => 'nullable|string|max:100',
+            'payment_method'     => 'required|in:Card,UPI,COD,Wallet',
+            'shipping_method'    => 'required|string|max:100',
+            'shipping_charge'    => 'nullable|numeric|min:0',
+            'tracking_number'    => 'nullable|string|max:150',
+            'order_notes'        => 'nullable|string|max:1000',
+            'products'           => 'required|json', // [{id:1, quantity:2}, ...]
         ]);
 
-        // Decode products JSON from request
-        $products = json_decode($request->products, true);
-
-        $order = Order::create([
-            'order_id'        => 'ORD-' . strtoupper(uniqid()),
-            'user_id'         => $request->user_id,
-            'status'          => $request->status,
-            'payment_status'  => $request->payment_status,
-            'total_amount'    => $request->total_amount,
-            'products'        => json_encode($products), // Save products + quantities here
-            'order_date'      => now(),
-            'billing_address' => $request->billing_address,
-            'shipping_address' => $request->shipping_address,
-            'payment_method'  => $request->payment_method,
-            'shipping_method' => $request->shipping_method,
-            'tracking_number' => $request->tracking_number,
-            'order_notes'     => $request->order_notes,
-        ]);
-
+        // Decode products JSON
+        $products = json_decode($validated['products'], true);
+        if (!is_array($products) || empty($products)) {
+            return back()->withErrors(['products' => 'Invalid product data format.']);
+        }
+        $validated['products'] = json_encode($products);
+        // Generate unique Order ID
+        $validated['order_id'] = 'ORD-' . strtoupper(uniqid());
+        $validated['order_date'] = now();
+        // Save the order
+        Order::create($validated);
         return redirect()->route('orders.index')->with('success', 'Order created successfully.');
     }
 
@@ -91,25 +98,49 @@ class OrderController extends Controller
     {
         $order = Order::findOrFail($id);
         $users = User::all();
-        return view('orders.edit', compact('order', 'users'));
+        $products = Product::all();
+        $shippingCharges = config('constant.shippingCharges');
+        return view('orders.edit', compact('order', 'users', 'products', 'shippingCharges'));
     }
-
-    // ✅ Update order
+    // ✅ Store new order
     public function update(Request $request, $id)
     {
         $order = Order::findOrFail($id);
-
-        $request->validate([
-            'user_id'        => 'nullable|exists:users,id',
-            'total_amount'   => 'required|numeric|min:0',
-            'billing_address' => 'required|string',
-            'shipping_address' => 'required|string',
-            'payment_method' => 'required|in:Card,UPI,COD,Wallet',
-            'status'         => 'required|in:Pending,Processing,Shipped,Delivered,Cancelled,Refunded',
-            'payment_status' => 'required|in:Paid,Unpaid,Failed,COD',
+        $validated = $request->validate([
+            'user_id'            => 'nullable|exists:users,id',
+            'status'             => 'required|in:Pending,Processing,Shipped,Delivered,Cancelled,Refunded',
+            'payment_status'     => 'required|in:Paid,Unpaid,Failed,COD',
+            'total_amount'       => 'required|numeric|min:0',
+            'billing_name'       => 'required|string|max:255',
+            'billing_phone'      => 'required|string|max:20',
+            'billing_street'     => 'required|string|max:255',
+            'billing_city'       => 'required|string|max:100',
+            'billing_pincode'    => 'required|string|max:20',
+            'billing_state'      => 'required|string|max:100',
+            'billing_country'    => 'required|string|max:100',
+            'shipping_name'      => 'nullable|string|max:255',
+            'shipping_phone'     => 'nullable|string|max:20',
+            'shipping_street'    => 'nullable|string|max:255',
+            'shipping_city'      => 'nullable|string|max:100',
+            'shipping_pincode'   => 'nullable|string|max:20',
+            'shipping_state'     => 'nullable|string|max:100',
+            'shipping_country'   => 'nullable|string|max:100',
+            'payment_method'     => 'required|in:Card,UPI,COD,Wallet',
+            'shipping_method'    => 'required|string|max:100',
+            'shipping_charge'    => 'nullable|numeric|min:0',
+            'tracking_number'    => 'nullable|string|max:150',
+            'order_notes'        => 'nullable|string|max:1000',
+            'products'           => 'nullable|json',
         ]);
-
-        $order->update($request->all());
+        // Decode products if provided
+        if ($request->filled('products')) {
+            $products = json_decode($validated['products'], true);
+            if (!is_array($products)) {
+                return back()->with('error', 'Invalid product data format.');
+            }
+            $validated['products'] = json_encode($products);
+        }
+        $order->update($validated);
 
         return redirect()->route('orders.index')->with('success', 'Order updated successfully.');
     }

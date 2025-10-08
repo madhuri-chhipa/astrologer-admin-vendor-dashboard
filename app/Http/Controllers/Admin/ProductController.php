@@ -54,17 +54,36 @@ class ProductController extends Controller
             'product_image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
-        // Decode uploaded images order JSON
         $images = [];
         if ($request->has('images_order') && !empty($request->images_order)) {
             $images = json_decode($request->images_order, true);
         }
+        $product_image = $request->product_image;
 
-        if($request->hasFile('product_image')) {
+        // Handle new product image upload
+        if ($request->hasFile('product_image')) {
+            // Delete old image if exists
+            if ($request->product_image) {
+                $oldPath = public_path(parse_url($request->product_image, PHP_URL_PATH));
+                if (file_exists($oldPath)) {
+                    unlink($oldPath);
+                }
+            }
+
+            // Upload new image to public/products/
             $file = $request->file('product_image');
             $filename = uniqid('product_') . '.' . $file->getClientOriginalExtension();
-            $path = $file->storeAs('products', $filename, 'public');
-            $product_image = asset('storage/' . $path);
+            $destinationPath = public_path('products');
+            $file->move($destinationPath, $filename);
+            $product_image = asset('products/' . $filename);
+        }
+        $mediaUrls = [];
+        foreach ($images as $img) {
+            if (Str::startsWith($img, ['http://', 'https://'])) {
+                $mediaUrls[] = $img;
+            } else {
+                $mediaUrls[] = asset('products/' . $img);
+            }
         }
 
         Product::create([
@@ -78,7 +97,7 @@ class ProductController extends Controller
             'subcategory_id' => $request->filled('subcategory_id') ? $request->subcategory_id : null,
             'short_description' => $request->short_description,
             'description' => $request->description,
-            'media' => !empty($images) ? json_encode($images) : null,
+            'media' => !empty($mediaUrls) ? json_encode($mediaUrls) : null,
             'tags' => $request->tags,
             'meta_tags' => $request->meta_tags,
             'meta_keywords' => $request->meta_keywords,
@@ -105,7 +124,7 @@ class ProductController extends Controller
 
         return response()->json([
             'success' => true,
-            'path' => asset('storage/' . $path)
+            'path' => asset('public/assets/' . $path)
         ]);
     }
 
@@ -149,11 +168,29 @@ class ProductController extends Controller
         if ($request->has('images_order') && !empty($request->images_order)) {
             $images = json_decode($request->images_order, true);
         }
-        if($request->hasFile('product_image')) {
+        $product_image = $product->product_image;
+
+        // Handle new product image upload
+        if ($request->hasFile('product_image')) {
+            // Delete old image if exists
+            if ($product->product_image) {
+                $oldPath = public_path(parse_url($product->product_image, PHP_URL_PATH));
+                if (file_exists($oldPath)) {
+                    unlink($oldPath);
+                }
+            }
+
+            // Upload new image to public/products/
             $file = $request->file('product_image');
             $filename = uniqid('product_') . '.' . $file->getClientOriginalExtension();
-            $path = $file->storeAs('products', $filename, 'public');
-            $product_image = asset('storage/' . $path);
+            $destinationPath = public_path('products');
+            $file->move($destinationPath, $filename);
+            $product_image = asset('products/' . $filename);
+        }
+        $mediaUrls = [];
+        foreach ($images as $img) {
+            $filename = basename($img); // Get the file name only
+            $mediaUrls[] = asset('products/' . $filename);
         }
         $product->update([
             'name' => $request->name,
@@ -166,7 +203,7 @@ class ProductController extends Controller
             'subcategory_id' => $request->subcategory_id ?? null,
             'short_description' => $request->short_description,
             'description' => $request->description,
-            'media' => !empty($images) ? json_encode($images) : null,
+            'media' => !empty($mediaUrls) ? json_encode($mediaUrls) : null,
             'tags' => $request->tags,
             'meta_tags' => $request->meta_tags,
             'meta_keywords' => $request->meta_keywords,

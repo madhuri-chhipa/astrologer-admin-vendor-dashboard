@@ -24,7 +24,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/users', [UserController::class, 'index'])->name('users');
     Route::get('/users/data', [UserController::class, 'getUsersData'])->name('users.data');
 
-    Route::get('/users', fn() => view('users.list'))->name('users.list');
+    Route::get('/users', fn() => view('users.list'))->name('users.index');
     Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
     Route::post('/users', [UserController::class, 'store'])->name('users.store');
     Route::get('/users/{id}/edit', [UserController::class, 'edit'])->name('users.edit');
@@ -72,6 +72,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/edit/{id}', [CouponController::class, 'edit'])->name('coupons.edit');
         Route::put('/update/{id}', [CouponController::class, 'update'])->name('coupons.update');
         Route::delete('/delete/{id}', [CouponController::class, 'destroy'])->name('coupons.destroy');
+        Route::post('/validate', [CouponController::class, 'validateCoupon'])->name('coupons.validate');
     });
 });
 Route::get('/wallet', fn() => view('wallet'))->name('wallet')->middleware('auth');

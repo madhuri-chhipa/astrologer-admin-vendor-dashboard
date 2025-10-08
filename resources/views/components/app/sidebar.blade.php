@@ -93,7 +93,7 @@
 
             <!-- Users -->
             <li class="nav-item">
-                <a class="nav-link d-flex align-items-center {{ is_current_route(['users.create','users.list']) ? 'active' : '' }}"
+                <a class="nav-link d-flex align-items-center {{ is_current_route(['users.create','users.index']) ? 'active' : '' }}"
                     data-bs-toggle="collapse" href="#collapseUsers" role="button" aria-expanded="false" aria-controls="collapseUsers">
                     <div class="d-flex align-items-center flex-grow-0">
                         <div class="icon icon-shape icon-sm px-0 text-center d-flex align-items-center justify-content-center">
@@ -123,7 +123,7 @@
                     </div>
                     <i class="fas fa-chevron-down small ms-auto"></i>
                 </a>
-                <div class="collapse {{ is_current_route(['users.create','users.list']) ? 'show' : '' }}" id="collapseUsers">
+                <div class="collapse {{ is_current_route(['users.create','users.index']) ? 'show' : '' }}" id="collapseUsers">
                     <ul class="nav flex-column ms-3">
                         <li class="nav-item my-1">
                             <a class="nav-link text-white py-2 {{ is_current_route('users.create') ? 'active bg-secondary' : '' }}" href="{{ route('users.create') }}">
@@ -131,7 +131,7 @@
                             </a>
                         </li>
                         <li class="nav-item my-1">
-                            <a class="nav-link text-white py-2 {{ is_current_route('users.list') ? 'active bg-secondary' : '' }}" href="{{ route('users.list') }}">
+                            <a class="nav-link text-white py-2 {{ is_current_route('users.index') ? 'active bg-secondary' : '' }}" href="{{ route('users.index') }}">
                                 List Users
                             </a>
                         </li>

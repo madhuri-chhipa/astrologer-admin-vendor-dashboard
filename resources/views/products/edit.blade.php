@@ -1,6 +1,5 @@
 <x-app-layout>
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <style>
         /* Dropzone container */
         .custom-dropzone {
@@ -105,11 +104,11 @@
         }
     </style>
     <main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg">
-        <x-app.navbar />
+        <x-app.navbar title="Products" subtitle="Edit New Product" titleUrl="{{ route('products.index') }}" />
 
         <div class="container-fluid py-4 px-5">
             <div class="card shadow-lg p-4 rounded-3">
-                <h4 class="mb-4">Edit Category</h4>
+                <h4 class="mb-4">Edit Product</h4>
                 <form action="{{ route('products.update', $product->id) }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     @method('PUT')
@@ -163,6 +162,11 @@
                         <div class="col-md-6 mb-3">
                             <label>Product Image</label>
                             <input type="file" name="product_image" class="form-control" placeholder="Choose product image" value="{{ old('product_image', $product->product_image) }}">
+                            @if($product->product_image && file_exists(public_path(parse_url($product->product_image, PHP_URL_PATH))))
+                            <div class="mt-2">
+                                <img src="{{ asset(parse_url($product->product_image, PHP_URL_PATH)) }}" alt="Product Image" width="100">
+                            </div>
+                            @endif
                             @error('product_image')
                             <span class="text-danger">{{ $message }}</span>
                             @enderror
@@ -437,5 +441,4 @@
             document.getElementById("images_order").value = JSON.stringify(uploadedImages);
         }
     </script>
-
 </x-app-layout>
