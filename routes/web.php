@@ -7,6 +7,9 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\BookingController;
+use App\Http\Controllers\Auth\ForgotPasswordController;
+use App\Http\Controllers\Auth\ChangePasswordController;
 use Illuminate\Support\Facades\Route;
 
 // Redirect root to signin or dashboard depending on auth
@@ -21,6 +24,8 @@ Route::get('/dashboard', function () {
 
 // Other protected pages
 Route::middleware(['auth'])->group(function () {
+    Route::get('/change-password', [ChangePasswordController::class, 'index'])->name('change-password');
+    Route::post('/change-password', [ChangePasswordController::class, 'update'])->name('change-password.update');
     Route::get('/users', [UserController::class, 'index'])->name('users');
     Route::get('/users/data', [UserController::class, 'getUsersData'])->name('users.data');
 
@@ -74,17 +79,46 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/delete/{id}', [CouponController::class, 'destroy'])->name('coupons.destroy');
         Route::post('/validate', [CouponController::class, 'validateCoupon'])->name('coupons.validate');
     });
+    Route::prefix('bookings')->group(function () {
+        Route::get('/', [BookingController::class, 'index'])->name('bookings.index');
+        Route::get('/create', [BookingController::class, 'create'])->name('bookings.create');
+        Route::post('/store', [BookingController::class, 'store'])->name('bookings.store');
+        Route::get('/edit/{id}', [BookingController::class, 'edit'])->name('bookings.edit');
+        Route::put('/update/{id}', [BookingController::class, 'update'])->name('bookings.update');
+        Route::delete('/delete/{id}', [BookingController::class, 'destroy'])->name('bookings.destroy');
+        Route::get('/available-slots', [BookingController::class, 'getAvailableSlots']);
+    });
 });
-Route::get('/wallet', fn() => view('wallet'))->name('wallet')->middleware('auth');
-Route::get('/RTL', fn() => view('RTL'))->name('RTL')->middleware('auth');
-Route::get('/profile', fn() => view('account-pages.profile'))->name('profile')->middleware('auth');
 
 // Auth Routes
 Route::get('/signin', fn() => view('auth.signin'))->name('signin')->middleware('guest');
 Route::post('/signin', [AdminAuthController::class, 'login'])->name('signin.post');
 Route::get('/verify-otp', fn() => view('auth.verify-otp'))->name('verify-otp-view')->middleware('guest');
 Route::post('/verify-otp', [AdminAuthController::class, 'verifyOtp'])->name('verify-otp')->middleware('guest');
-Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout')->middleware('auth');
+// ---- Forgot Password Flow ----
+Route::middleware('guest')->group(function () {
+    // Step 1: Show forgot password form
+    Route::get('/forgot-password', [ForgotPasswordController::class, 'showForgotForm'])
+        ->name('password.request');
 
-// Signup disabled since only 1 admin
-// Route::get('/signup', fn() => view('account-pages.signup'))->name('signup')->middleware('guest');
+    // Step 2: Send OTP to email
+    Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetOtp'])
+        ->name('password.email');
+
+    // Step 3: Show OTP verification form
+    Route::get('/verify-reset-otp', [ForgotPasswordController::class, 'showVerifyOtpForm'])
+        ->name('password.verifyOtp');
+
+    // Step 4: Verify OTP
+    Route::post('/verify-reset-otp', [ForgotPasswordController::class, 'verifyOtp'])
+        ->name('password.verifyOtp.post');
+
+    // Step 5: Show reset password form
+    Route::get('/reset-password', [ForgotPasswordController::class, 'showResetForm'])
+        ->name('password.resetForm');
+
+    // Step 6: Update password
+    Route::post('/reset-password', [ForgotPasswordController::class, 'resetPassword'])
+        ->name('password.update');
+});
+Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout')->middleware('auth');

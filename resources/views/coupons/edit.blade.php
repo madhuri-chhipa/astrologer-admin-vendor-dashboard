@@ -108,7 +108,7 @@
                             @enderror
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-primary">Create Coupon</button>
+                    <button type="submit" class="btn btn-primary">Edit Coupon</button>
                 </form>
             </div>
             <x-app.footer />

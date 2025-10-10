@@ -35,7 +35,7 @@
                                     </div>
                                 @endif
                                 <div class="card-body">
-                                    <form role="form" action="/forgot-password" method="POST">
+                                    <form role="form" action="{{ url('/forgot-password') }}" method="POST">
                                         {{ csrf_field() }}
                                         <div class="mb-3">
                                             <input type="email" class="form-control" placeholder="Email"

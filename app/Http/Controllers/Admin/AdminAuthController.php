@@ -15,9 +15,6 @@ use Illuminate\Support\Facades\Validator;
 
 class AdminAuthController extends Controller
 {
-    // if (!$admin || !Hash::check($request->password, $admin->password_hash)) {
-    //     return response()->json(['status' => false, 'message' => 'Invalid login details'], 401);
-    // }
     public function login(Request $request)
     {
         $request->validate([
@@ -33,13 +30,10 @@ class AdminAuthController extends Controller
             ->orWhere('mobile_number', $identifier)
             ->first();
 
-        if (!$account || $request->password != "Test@123") { // replace with Hash check in production
-            return response()->json([
-                'status' => false,
-                'message' => 'Invalid login details'
-            ], 401);
+        // Check if account exists and password is correct
+        if (!$account || !Hash::check($request->password, $account->password_hash)) {
+            return response()->json(['status' => false, 'message' => 'Invalid login details'], 401);
         }
-
         // Generate OTP and send email
         $this->generateAndSendOtp($account);
 

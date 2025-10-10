@@ -138,7 +138,7 @@
                             <label>Coupon Code</label>
                             <div class="input-group">
                                 <input type="text" id="coupon_code" class="form-control" placeholder="Enter Coupon Code">
-                                <button type="button" id="apply-coupon" class="btn btn-primary">Apply</button>
+                                <button type="button" id="apply-coupon" class="btn btn-primary mb-0">Apply</button>
                             </div>
                             <small id="coupon-message" class="text-success d-block mt-1"></small>
                         </div>

@@ -247,6 +247,34 @@
                 </div>
             </li>
             
+            <!-- Bookings -->
+            <li class="nav-item">
+                <a class="nav-link d-flex align-items-center {{ is_current_route(['bookings.create','bookings.index']) ? 'active' : '' }}"
+                    data-bs-toggle="collapse" href="#collapseBookings" role="button" aria-expanded="false" aria-controls="collapseBookings">
+                    <div class="d-flex align-items-center flex-grow-0">
+                        <div class="icon icon-shape icon-sm px-0 text-center d-flex align-items-center justify-content-center">
+                            <i class="fas fa-tags fa-lg"></i> <!-- Or SVG icon like in Users -->
+                        </div>
+                        <span class="nav-link-text ms-1">Bookings</span>
+                    </div>
+                    <i class="fas fa-chevron-down small ms-auto"></i>
+                </a>
+                <div class="collapse {{ is_current_route(['bookings.create','bookings.index']) ? 'show' : '' }}" id="collapseBookings">
+                    <ul class="nav flex-column ms-3">
+                        <li class="nav-item my-1">
+                            <a class="nav-link text-white py-2 {{ is_current_route('bookings.create') ? 'active bg-secondary' : '' }}" href="{{ route('bookings.create') }}">
+                                Add Booking
+                            </a>
+                        </li>
+                        <li class="nav-item my-1">
+                            <a class="nav-link text-white py-2 {{ is_current_route('bookings.index') ? 'active bg-secondary' : '' }}" href="{{ route('bookings.index') }}">
+                                Booking List
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            
         </ul>
     </div>
 </aside>

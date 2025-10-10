@@ -24,7 +24,6 @@
                                 <div class="card-body">
                                     <form role="form" class="text-start" method="POST" action="{{ url('signin') }}" id="adminLoginForm">
                                         @csrf
-
                                         <div id="step-login">
                                             <label>Username/Email/Mobile</label>
                                             <div class="mb-3">
@@ -32,10 +31,11 @@
                                             </div>
 
                                             <label>Password</label>
-                                            <div class="mb-3">
+                                            <div class="mb-1">
                                                 <input type="password" id="password" name="password" class="form-control" placeholder="Enter password" required>
                                             </div>
                                         </div>
+                                        <p class="text-sm text-end mb-0"><a href="{{ url('/forgot-password') }}">Forgot Password?</a></p>
 
                                         <div id="step-otp" style="display:none;">
                                             <label>Enter OTP</label>

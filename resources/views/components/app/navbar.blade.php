@@ -54,7 +54,7 @@
                         </div>
                     </a>
                 </li>
-                <li class="nav-item px-3 d-flex align-items-center">
+                <!-- <li class="nav-item px-3 d-flex align-items-center">
                     <a href="javascript:;" class="nav-link text-body p-0">
                         <svg width="16" height="16" xmlns="http://www.w3.org/2000/svg"
                             class="fixed-plugin-button-nav cursor-pointer" viewBox="0 0 24 24" fill="currentColor">
@@ -63,7 +63,7 @@
                                 clip-rule="evenodd" />
                         </svg>
                     </a>
-                </li>
+                </li> -->
                 <li class="nav-item dropdown pe-2 d-flex align-items-center">
                     <a href="javascript:;" class="nav-link text-body p-0" id="dropdownMenuButton"
                         data-bs-toggle="dropdown" aria-expanded="false">
@@ -153,10 +153,26 @@
                         </li>
                     </ul>
                 </li>
-                <li class="nav-item ps-2 d-flex align-items-center">
+                <!-- <li class="nav-item ps-2 d-flex align-items-center">
                     <a href="javascript:;" class="nav-link text-body p-0">
                         <img src="../assets/img/team-2.jpg" class="avatar avatar-sm" alt="avatar" />
                     </a>
+                </li> -->
+                <li class="nav-item ps-2 d-flex align-items-center dropdown">
+                    <a href="#" class="nav-link text-body p-0 d-flex align-items-center" id="profileDropdown" role="button"
+                        data-bs-toggle="dropdown" aria-expanded="false">
+                        <img src="{{ asset('assets/img/team-2.jpg') }}" class="avatar avatar-sm rounded-circle" alt="avatar" />
+                        <span class="ms-2 fw-bold">{{ Auth::user()->username ?? 'Admin' }}</span>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
+                        <li><a class="dropdown-item" href="{{ route('change-password') }}">Change Password</a></li>
+                        <li>
+                            <form action="{{ route('logout') }}" method="POST">
+                                @csrf
+                                <button type="submit" class="dropdown-item text-danger">Logout</button>
+                            </form>
+                        </li>
+                    </ul>
                 </li>
             </ul>
         </div>

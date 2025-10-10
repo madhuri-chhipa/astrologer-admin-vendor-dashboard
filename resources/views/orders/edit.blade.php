@@ -135,7 +135,14 @@
                             </select>
                             @error('payment_status') <span class="text-danger">{{ $message }}</span> @enderror
                         </div>
-
+                        <div class="col-md-6 mb-3">
+                            <label>Coupon Code</label>
+                            <div class="input-group">
+                                <input type="text" id="coupon_code" class="form-control" placeholder="Enter Coupon Code">
+                                <button type="button" id="apply-coupon" class="btn btn-primary mb-0">Apply</button>
+                            </div>
+                            <small id="coupon-message" class="text-success d-block mt-1"></small>
+                        </div>
                         <!-- Total Amount -->
                         <div class="col-md-6 mb-3">
                             <label>Total Amount</label>
@@ -334,7 +341,7 @@
     <script>
         document.addEventListener("DOMContentLoaded", function() {
             // --- Prefill selected products when editing ---
-            const existingProducts = @json($order -> products ? json_decode($order -> products, true) : []);
+            const existingProducts = @json($order - > products ? json_decode($order - > products, true) : []);
             if (Array.isArray(existingProducts) && existingProducts.length > 0) {
                 existingProducts.forEach(item => {
                     const checkbox = document.querySelector(`.select-product[value="${item.id}"]`);
@@ -424,6 +431,50 @@
                 selectedProductsInput.value = selectedNames.join(", ");
                 totalInput.value = totalAmount.toFixed(2);
             }
+            const applyCouponBtn = document.getElementById("apply-coupon");
+            const couponInput = document.getElementById("coupon_code");
+            const couponMsg = document.getElementById("coupon-message");
+
+            applyCouponBtn.addEventListener("click", function() {
+                const coupon = couponInput.value.trim();
+                const totalAmount = parseFloat(document.querySelector("input[name='total_amount']").value) || 0;
+                const products = JSON.parse(document.getElementById("products-input").value || "[]");
+
+                if (!coupon) {
+                    couponMsg.textContent = "Please enter a coupon code.";
+                    couponMsg.className = "text-danger";
+                    return;
+                }
+
+                fetch("{{ route('coupons.validate') }}", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRF-TOKEN": "{{ csrf_token() }}"
+                        },
+                        body: JSON.stringify({
+                            coupon_code: coupon,
+                            total_amount: totalAmount,
+                            products: products
+                        })
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success) {
+                            couponMsg.textContent = data.message;
+                            couponMsg.className = "text-success";
+
+                            document.querySelector("input[name='total_amount']").value = data.final_total.toFixed(2);
+                        } else {
+                            couponMsg.textContent = data.message;
+                            couponMsg.className = "text-danger";
+                        }
+                    })
+                    .catch(() => {
+                        couponMsg.textContent = "Error applying coupon.";
+                        couponMsg.className = "text-danger";
+                    });
+            });
 
             // --- 4. When "Add Products" clicked ---
             document.getElementById("add-products").addEventListener("click", calculateTotal);

@@ -9,7 +9,11 @@ class Admin extends Authenticatable
     protected $table = 'admins';
 
     protected $fillable = [
-        'name', 'email', 'mobile_number', 'password_hash', 'notes'
+        'name', 'email', 'mobile_number', 'password_hash', 'notes',
+        'login_otp',
+        'login_otp_expires_at',
+        'reset_otp',
+        'reset_otp_expires_at',
     ];
 
     protected $hidden = [
