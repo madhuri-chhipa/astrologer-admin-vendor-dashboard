@@ -25,6 +25,39 @@ class BookingController extends Controller
     }
 
     // AJAX endpoint to get astrologer's available slots
+    // public function getAvailableSlots(Request $request)
+    // {
+    //     $request->validate([
+    //         'astrologer_id' => 'required|exists:astrologers,id',
+    //         'date' => 'required|date',
+    //     ]);
+
+    //     $astrologerId = $request->astrologer_id;
+    //     $date = $request->date;
+
+    //     // Define your working hours (example: 9 AM - 9 PM)
+    //     $workingHours = [
+    //         'start' => '09:00',
+    //         'end' => '21:00',
+    //     ];
+
+    //     // Get booked slots for that astrologer on that date
+    //     $bookings = Booking::where('astrologer_id', $astrologerId)
+    //         ->whereDate('date', $date)
+    //         ->whereIn('booking_status', ['pending', 'confirmed'])
+    //         ->get(['start_time', 'end_time']);
+    //     $bookedSlots = [];
+    //     foreach ($bookings as $booking) {
+    //         $bookedSlots[] = [
+    //             'start_time' => $booking->start_time,
+    //             'end_time' => $booking->end_time,
+    //         ];
+    //     }
+    //     return response()->json([
+    //         'working_hours' => $workingHours,
+    //         'booked_slots' => $bookedSlots,
+    //     ]);
+    // }
     public function getAvailableSlots(Request $request)
     {
         $request->validate([
@@ -35,25 +68,23 @@ class BookingController extends Controller
         $astrologerId = $request->astrologer_id;
         $date = $request->date;
 
-        // Define your working hours (example: 9 AM - 9 PM)
         $workingHours = [
             'start' => '09:00',
             'end' => '21:00',
         ];
 
-        // Get booked slots for that astrologer on that date
         $bookings = Booking::where('astrologer_id', $astrologerId)
             ->whereDate('date', $date)
-            ->whereIn('booking_status', ['confirmed'])
+            ->whereIn('booking_status', ['pending', 'confirmed'])
             ->get(['start_time', 'end_time']);
 
-        $bookedSlots = [];
-        foreach ($bookings as $booking) {
-            $bookedSlots[] = [
-                'start_time' => $booking->start_time,
-                'end_time' => $booking->end_time,
+        // ✅ Fix here: format times properly before sending to JS
+        $bookedSlots = $bookings->map(function ($b) {
+            return [
+                'start_time' => \Carbon\Carbon::parse($b->start_time)->format('H:i:s'),
+                'end_time'   => \Carbon\Carbon::parse($b->end_time)->format('H:i:s'),
             ];
-        }
+        });
 
         return response()->json([
             'working_hours' => $workingHours,
@@ -80,19 +111,18 @@ class BookingController extends Controller
             ->whereDate('date', $request->date)
             ->where(function ($query) use ($request) {
                 $query->whereBetween('start_time', [$request->start_time, $request->end_time])
-                      ->orWhereBetween('end_time', [$request->start_time, $request->end_time])
-                      ->orWhere(function ($q) use ($request) {
-                          $q->where('start_time', '<=', $request->start_time)
+                    ->orWhereBetween('end_time', [$request->start_time, $request->end_time])
+                    ->orWhere(function ($q) use ($request) {
+                        $q->where('start_time', '<=', $request->start_time)
                             ->where('end_time', '>=', $request->end_time);
-                      });
+                    });
             })
             ->whereIn('booking_status', ['pending', 'confirmed'])
             ->exists();
 
         if ($isBooked) {
-            return back()->withErrors(['time' => 'Astrologer is already booked for this time. Choose another slot.'])->withInput();
+            return back()->withErrors(['error' => 'Astrologer is already booked for this time. Choose another slot.'])->withInput();
         }
-
         $booking = new Booking();
         $booking->user_id = $request->user_id;
         $booking->astrologer_id = $request->astrologer_id;

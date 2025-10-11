@@ -108,6 +108,15 @@
             const dateSelect = document.getElementById("dateSelect");
             const timeSlotsDiv = document.getElementById("timeSlots");
 
+            // ✅ 1️⃣ Add this helper function near the top
+            function parseLocalTime(date, timeString) {
+                // Handles both "HH:MM" and "HH:MM:SS"
+                const [hours, minutes, seconds] = timeString.split(':').map(Number);
+                const d = new Date(date);
+                d.setHours(hours, minutes, seconds || 0, 0);
+                return d;
+            }
+
             function loadAvailableSlots() {
                 const astrologerId = astrologerSelect.value;
                 const date = dateSelect.value;
@@ -117,24 +126,26 @@
                     .then(res => res.json())
                     .then(data => {
                         timeSlotsDiv.innerHTML = '';
-                        const start = data.working_hours.start;
-                        const end = data.working_hours.end;
 
-                        const startTime = new Date(`${date}T${start}:00`);
-                        const endTime = new Date(`${date}T${end}:00`);
+                        const startTime = parseLocalTime(date, data.working_hours.start);
+                        const endTime = parseLocalTime(date, data.working_hours.end);
 
+                        // ✅ 2️⃣ REPLACE your old booked[] mapping with this:
                         const booked = data.booked_slots.map(slot => ({
-                            start: new Date(`${date}T${slot.start_time}`),
-                            end: new Date(`${date}T${slot.end_time}`)
+                            start: parseLocalTime(date, slot.start_time),
+                            end: parseLocalTime(date, slot.end_time)
                         }));
 
-                        for (let t = new Date(startTime); t < endTime; t.setMinutes(t.getMinutes() + 30)) {
-                            const next = new Date(t);
+                        // ✅ 3️⃣ Keep the rest of your slot-generation logic as is:
+                        for (let current = new Date(startTime); current < endTime; current.setMinutes(current.getMinutes() + 30)) {
+                            const t = new Date(current.getTime());
+                            const next = new Date(current.getTime());
                             next.setMinutes(next.getMinutes() + 30);
 
                             const isBooked = booked.some(slot =>
                                 (t >= slot.start && t < slot.end) ||
-                                (next > slot.start && next <= slot.end)
+                                (next > slot.start && next <= slot.end) ||
+                                (t <= slot.start && next >= slot.end)
                             );
 
                             const btn = document.createElement("button");
@@ -154,7 +165,8 @@
 
                             timeSlotsDiv.appendChild(btn);
                         }
-                    });
+                    })
+                    .catch(err => console.error(err));
             }
 
             astrologerSelect.addEventListener("change", loadAvailableSlots);
