@@ -134,6 +134,14 @@
                             </select>
                             @error('payment_status') <span class="text-danger">{{ $message }}</span> @enderror
                         </div>
+                        <!-- Total Amount -->
+                        <div class="col-md-6 mb-3">
+                            <label>Subtotal (₹)</label>
+                            <input type="text" id="display-amount" class="form-control" value="0.00" readonly>
+                            <input type="hidden" name="amount" id="amount" value="0.00">
+                        </div>
+
+                        <!-- coupon code -->
                         <div class="col-md-6 mb-3">
                             <label>Coupon Code</label>
                             <div class="input-group">
@@ -142,11 +150,18 @@
                             </div>
                             <small id="coupon-message" class="text-success d-block mt-1"></small>
                         </div>
-                        <!-- Total Amount -->
+                        <!-- Order Summary (Read-Only Fields) -->
+
                         <div class="col-md-6 mb-3">
-                            <label>Total Amount</label>
-                            <input type="number" step="0.01" name="total_amount" class="form-control" placeholder="Enter Total Amount" value="{{ old('total_amount') }}">
-                            @error('total_amount') <span class="text-danger">{{ $message }}</span> @enderror
+                            <label>Discount (₹)</label>
+                            <input type="text" id="display-discount" class="form-control" value="0.00" readonly>
+                            <input type="hidden" name="discount" id="discount" value="0.00">
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label>Final Total (₹)</label>
+                            <input type="text" id="display-total" class="form-control fw-bold text-primary" value="0.00" readonly>
+                            <input type="hidden" name="total_amount" id="total_amount" value="0.00">
                         </div>
 
                         <!-- Billing Address -->
@@ -228,25 +243,26 @@
                         <!-- Payment Method & Shipping Method -->
                         <div class="col-md-6 mb-3">
                             <label>Payment Method</label>
-                            <select name="payment_method" class="form-control">
-                                <option value="">-- Select Payment Method --</option>
-                                @foreach(['Card','UPI','COD','Wallet'] as $method)
-                                <option value="{{ $method }}" {{ old('payment_method') == $method ? 'selected' : '' }}>{{ $method }}</option>
+                            <select name="payment_method" id="PaymnetMethodSelect" class="form-control" required>
+                                <option value="">Select Payment Method</option>
+                                @foreach($gateways as $key => $gateway)
+                                <option value="{{ $gateway->id }}" {{ old('gateway_id') == $gateway->id ? 'selected' : '' }}>
+                                    {{ $gateway->name ?? $gateway->email }}
+                                </option>
                                 @endforeach
                             </select>
-                            @error('payment_method') <span class="text-danger">{{ $message }}</span> @enderror
+                            @error('payment_method')
+                            <span class="text-danger">{{ $message }}</span>
+                            @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
                             <label>Shipping Method</label>
                             <select name="shipping_method" class="form-control">
                                 <option value="">-- Select Shipping Method --</option>
-                                <option value="Standard">Standard Shipping (4–7 days)</option>
-                                <option value="Express">Express Shipping (1–3 days)</option>
-                                <option value="Next Day">Next Day Delivery</option>
-                                <option value="Store Pickup">Store Pickup</option>
-                                <option value="Courier">Courier Service</option>
-                                <option value="Free">Free Shipping</option>
+                                @foreach($shippingCharges as $method => $charge)
+                                <option value="{{ $method }}" {{ old('shipping_method') == $method ? 'selected' : '' }}>{{ $method }} ({{ $charge }} ₹)</option>
+                                @endforeach
                             </select>
                             @error('shipping_method')
                             <span class="text-danger">{{ $message }}</span>
@@ -343,9 +359,20 @@
             const searchInput = document.getElementById("product-search");
             const shippingMethod = document.querySelector("select[name='shipping_method']");
             const shippingChargeInput = document.getElementById("shipping_charge");
-            const totalInput = document.querySelector("input[name='total_amount']");
+            const amountInput = document.getElementById("amount");
+            const discountInput = document.getElementById("discount");
+            const totalInput = document.getElementById("total_amount");
+            const displayAmount = document.getElementById("display-amount");
+            const displayDiscount = document.getElementById("display-discount");
+            const displayTotal = document.getElementById("display-total");
             const productsInput = document.getElementById("products-input");
             const selectedProductsInput = document.getElementById("selected-products");
+
+            const applyCouponBtn = document.getElementById("apply-coupon");
+            const couponInput = document.getElementById("coupon_code");
+            const couponMsg = document.getElementById("coupon-message");
+
+            const SHIPPING_CHARGES = @json($shippingCharges);
 
             // --- 1. Filter products by search ---
             searchInput.addEventListener("keyup", function() {
@@ -387,9 +414,9 @@
                 });
             });
 
-            // --- 3. Calculate total (used multiple times) ---
+            // --- 3. Calculate total amounts ---
             function calculateTotal() {
-                let totalAmount = 0;
+                let productTotal = 0;
                 const selected = [];
                 const selectedNames = [];
 
@@ -405,27 +432,33 @@
                         quantity
                     });
                     selectedNames.push(`${productName} x${quantity}`);
-                    totalAmount += price * quantity;
+                    productTotal += price * quantity;
                 });
 
-                // Add shipping charge
                 const shippingCharge = parseFloat(shippingChargeInput.value) || 0;
-                totalAmount += shippingCharge;
+                const discount = parseFloat(discountInput.value) || 0;
 
-                // Update fields
+                const totalAmount = productTotal - discount + shippingCharge;
+
+                // Update hidden + display fields
                 productsInput.value = JSON.stringify(selected);
                 selectedProductsInput.value = selectedNames.join(", ");
+
+                amountInput.value = productTotal.toFixed(2);
+                discountInput.value = discount.toFixed(2);
                 totalInput.value = totalAmount.toFixed(2);
+
+                displayAmount.value = productTotal.toFixed(2);
+                displayDiscount.value = discount.toFixed(2);
+                displayTotal.value = totalAmount.toFixed(2);
             }
 
-            const applyCouponBtn = document.getElementById("apply-coupon");
-            const couponInput = document.getElementById("coupon_code");
-            const couponMsg = document.getElementById("coupon-message");
-
+            // --- 4. Apply coupon ---
             applyCouponBtn.addEventListener("click", function() {
                 const coupon = couponInput.value.trim();
-                const totalAmount = parseFloat(document.querySelector("input[name='total_amount']").value) || 0;
-                const products = JSON.parse(document.getElementById("products-input").value || "[]");
+                const products = JSON.parse(productsInput.value || "[]");
+                const productAmount = parseFloat(amountInput.value) || 0;
+                const discountAmount = parseFloat(discountInput.value) || 0;
 
                 if (!coupon) {
                     couponMsg.textContent = "Please enter a coupon code.";
@@ -441,7 +474,7 @@
                         },
                         body: JSON.stringify({
                             coupon_code: coupon,
-                            total_amount: totalAmount,
+                            total_amount: productAmount,
                             products: products
                         })
                     })
@@ -451,10 +484,17 @@
                             couponMsg.textContent = data.message;
                             couponMsg.className = "text-success";
 
-                            document.querySelector("input[name='total_amount']").value = data.final_total.toFixed(2);
+                            discountInput.value = parseFloat(data.discount).toFixed(2);
+                            totalInput.value = parseFloat(data.final_total).toFixed(2);
+
+                            displayDiscount.value = discountInput.value;
+                            displayTotal.value = totalInput.value;
                         } else {
                             couponMsg.textContent = data.message;
                             couponMsg.className = "text-danger";
+                            discountInput.value = 0;
+                            displayDiscount.value = "0.00";
+                            calculateTotal();
                         }
                     })
                     .catch(() => {
@@ -463,20 +503,20 @@
                     });
             });
 
-            // --- 4. When "Add Products" clicked ---
+            // --- 5. Add products button ---
             document.getElementById("add-products").addEventListener("click", calculateTotal);
-            const SHIPPING_CHARGES = @json($shippingCharges);
-            // --- 5. Recalculate when shipping changes ---
+
+            // --- 6. Shipping changes ---
             shippingMethod.addEventListener("change", function() {
                 const selectedMethod = this.value;
-                const charge = SHIPPING_CHARGES[selectedMethod] ?? 0; // fallback to 0 if not found
+                const charge = SHIPPING_CHARGES[selectedMethod] ?? 0;
                 shippingChargeInput.value = charge;
                 calculateTotal();
             });
 
-            // --- 6. Recalculate when shipping charge manually edited ---
+            // --- 7. Recalculate manually ---
             shippingChargeInput.addEventListener("input", calculateTotal);
+            discountInput.addEventListener("input", calculateTotal);
         });
     </script>
-
 </x-app-layout>

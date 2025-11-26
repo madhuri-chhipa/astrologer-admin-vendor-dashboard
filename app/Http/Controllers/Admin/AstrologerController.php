@@ -20,7 +20,7 @@ class AstrologerController extends Controller
                 ->orWhere('mobile_number', 'like', "%{$search}%");
         })->paginate(10);
 
-        return view('astrologerslist', compact('astrologers', 'search'));
+        return view('astrologers.index', compact('astrologers', 'search'));
     }
     public function getAstrologersData(Request $request)
     {
@@ -60,6 +60,7 @@ class AstrologerController extends Controller
             'phone_number'    => 'required|string|max:20|unique:astrologers,phone_number',
             'password'        => 'required|min:6',
             'gender'          => 'nullable|string|in:male,female,other',
+            'amount'          => 'nullable|numeric|min:0',      
             'specialization'  => 'nullable|string|max:255',
             'experience_years' => 'nullable|integer|min:0',
             'wallet_balance'  => 'nullable|numeric|min:0',
@@ -74,6 +75,7 @@ class AstrologerController extends Controller
             'phone_number'     => $request->phone_number,
             'password'         => Hash::make($request->password),
             'gender'           => $request->gender,
+            'amount'           => $request->amount,
             'specialization'   => $request->specialization,
             'experience_years' => $request->experience_years,
             'wallet_balance'   => $request->wallet_balance ?? 0.00,
@@ -88,7 +90,7 @@ class AstrologerController extends Controller
         Astrologer::create($data);
 
         return redirect()
-            ->route('astrologers.list')
+            ->route('astrologers.index')
             ->with('success', 'Astrologer created successfully.');
     }
 
@@ -111,6 +113,7 @@ class AstrologerController extends Controller
             'phone_number'    => 'required|string|max:20|unique:astrologers,phone_number,' . $astrologer->id,
             'password'        => 'nullable|min:6',
             'gender'          => 'nullable|string|in:male,female,other',
+            'amount'          => 'nullable|numeric|min:0',
             'specialization'  => 'nullable|string|max:255',
             'experience_years' => 'nullable|integer|min:0',
             'wallet_balance'  => 'nullable|numeric|min:0',
@@ -131,6 +134,6 @@ class AstrologerController extends Controller
 
         $astrologer->update($data);
 
-        return redirect()->route('astrologers.list')->with('success', 'Astrologer updated successfully.');
+        return redirect()->route('astrologers.index')->with('success', 'Astrologer updated successfully.');
     }
 }

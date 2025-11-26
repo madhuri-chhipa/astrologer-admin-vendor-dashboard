@@ -135,6 +135,12 @@
                             </select>
                             @error('payment_status') <span class="text-danger">{{ $message }}</span> @enderror
                         </div>
+                        <!-- Total Amount -->
+                        <div class="col-md-6 mb-3">
+                            <label>Subtotal (₹)</label>
+                            <input type="text" id="display-amount" class="form-control" value="{{ $order->amount }}" readonly>
+                            <input type="hidden" name="amount" id="amount" value="{{ $order->amount }}">
+                        </div>
                         <div class="col-md-6 mb-3">
                             <label>Coupon Code</label>
                             <div class="input-group">
@@ -143,11 +149,16 @@
                             </div>
                             <small id="coupon-message" class="text-success d-block mt-1"></small>
                         </div>
-                        <!-- Total Amount -->
                         <div class="col-md-6 mb-3">
-                            <label>Total Amount</label>
-                            <input type="number" step="0.01" name="total_amount" class="form-control" placeholder="Enter Total Amount" value="{{ old('total_amount', $order->total_amount) }}">
-                            @error('total_amount') <span class="text-danger">{{ $message }}</span> @enderror
+                            <label>Discount (₹)</label>
+                            <input type="text" id="display-discount" class="form-control" value="{{ $order->discount }}" readonly>
+                            <input type="hidden" name="discount" id="discount" value="{{ $order->discount }}">
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label>Final Total (₹)</label>
+                            <input type="text" id="display-total" class="form-control fw-bold text-primary" value="{{ $order->total_amount }}" readonly>
+                            <input type="hidden" name="total_amount" id="total_amount" value="{{ $order->total_amount }}">
                         </div>
 
                         <!-- Billing Address -->
@@ -227,27 +238,28 @@
                         </div>
 
                         <!-- Payment Method & Shipping Method -->
-                        <div class="col-md-6 mb-3">
+                        <div class="mb-3">
                             <label>Payment Method</label>
-                            <select name="payment_method" class="form-control">
-                                <option value="">-- Select Payment Method --</option>
-                                @foreach(['Card','UPI','COD','Wallet'] as $method)
-                                <option value="{{ $method }}" {{ old('payment_method', $order->payment_method) == $method ? 'selected' : '' }}>{{ $method }}</option>
+                            <select name="payment_method" id="PaymnetMethodSelect" class="form-control" required>
+                                <option value="">Select Payment Method</option>
+                                @foreach($gateways as $key => $gateway)
+                                <option value="{{ $gateway->id }}" {{ old('gateway_id', $order->payment_method) == $gateway->id ? 'selected' : '' }}>
+                                    {{ $gateway->name ?? $gateway->email }}
+                                </option>
                                 @endforeach
                             </select>
-                            @error('payment_method') <span class="text-danger">{{ $message }}</span> @enderror
+                            @error('payment_method')
+                            <span class="text-danger">{{ $message }}</span>
+                            @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
                             <label>Shipping Method</label>
                             <select name="shipping_method" class="form-control">
                                 <option value="">-- Select Shipping Method --</option>
-                                <option value="Standard" {{ old('shipping_method', $order->shipping_method) == 'Standard' ? 'selected' : '' }}>Standard Shipping (4–7 days)</option>
-                                <option value="Express" {{ old('shipping_method', $order->shipping_method) == 'Express' ? 'selected' : '' }}>Express Shipping (1–3 days)</option>
-                                <option value="Next Day" {{ old('shipping_method', $order->shipping_method) == 'Next Day' ? 'selected' : '' }}>Next Day Delivery</option>
-                                <option value="Store Pickup" {{ old('shipping_method', $order->shipping_method) == 'Store Pickup' ? 'selected' : '' }}>Store Pickup</option>
-                                <option value="Courier" {{ old('shipping_method', $order->shipping_method) == 'Courier' ? 'selected' : '' }}>Courier Service</option>
-                                <option value="Free" {{ old('shipping_method', $order->shipping_method) == 'Free' ? 'selected' : '' }}>Free Shipping</option>
+                                @foreach($shippingCharges as $method => $charge)
+                                <option value="{{ $method }}" {{ old('shipping_method', $order->shipping_method) == $method ? 'selected' : '' }}>{{ $method }} ({{ $charge }} ₹)</option>
+                                @endforeach
                             </select>
                             @error('shipping_method')
                             <span class="text-danger">{{ $message }}</span>
@@ -256,7 +268,7 @@
 
                         <div class="col-md-6 mb-3">
                             <label>Shipping Charges (₹)</label>
-                            <input type="number" step="0.01" name="shipping_charge" min="0" placeholder="Enter Shipping Charges" id="shipping_charge" class="form-control" value="{{ old('shipping_charge', 0) }}">
+                            <input type="number" step="0.01" name="shipping_charge" min="0" placeholder="Enter Shipping Charges" id="shipping_charge" class="form-control" value="{{ old('shipping_charge', $order->shipping_charge) }}">
                             @error('shipping_charge') <span class="text-danger">{{ $message }}</span> @enderror
                         </div>
 
@@ -341,7 +353,7 @@
     <script>
         document.addEventListener("DOMContentLoaded", function() {
             // --- Prefill selected products when editing ---
-            const existingProducts = @json($order - > products ? json_decode($order - > products, true) : []);
+            const existingProducts = @json($order -> products ? json_decode($order -> products, true) : []);
             if (Array.isArray(existingProducts) && existingProducts.length > 0) {
                 existingProducts.forEach(item => {
                     const checkbox = document.querySelector(`.select-product[value="${item.id}"]`);
@@ -357,7 +369,13 @@
             const searchInput = document.getElementById("product-search");
             const shippingMethod = document.querySelector("select[name='shipping_method']");
             const shippingChargeInput = document.getElementById("shipping_charge");
-            const totalInput = document.querySelector("input[name='total_amount']");
+            const amountInput = document.getElementById("amount");
+            const discountInput = document.getElementById("discount");
+            const totalInput = document.getElementById("total_amount");
+
+            const displayAmount = document.getElementById("display-amount");
+            const displayDiscount = document.getElementById("display-discount");
+            const displayTotal = document.getElementById("display-total");
             const productsInput = document.getElementById("products-input");
             const selectedProductsInput = document.getElementById("selected-products");
 
@@ -403,7 +421,7 @@
 
             // --- 3. Calculate total (used multiple times) ---
             function calculateTotal() {
-                let totalAmount = 0;
+                let productTotal = 0;
                 const selected = [];
                 const selectedNames = [];
 
@@ -419,18 +437,27 @@
                         quantity
                     });
                     selectedNames.push(`${productName} x${quantity}`);
-                    totalAmount += price * quantity;
+                    productTotal += price * quantity;
                 });
 
-                // Add shipping charge
                 const shippingCharge = parseFloat(shippingChargeInput.value) || 0;
-                totalAmount += shippingCharge;
+                const discount = parseFloat(discountInput.value) || 0;
 
-                // Update fields
+                const totalAmount = productTotal - discount + shippingCharge;
+
+                // Update hidden + display fields
                 productsInput.value = JSON.stringify(selected);
                 selectedProductsInput.value = selectedNames.join(", ");
+
+                amountInput.value = productTotal.toFixed(2);
+                discountInput.value = discount.toFixed(2);
                 totalInput.value = totalAmount.toFixed(2);
+
+                displayAmount.value = productTotal.toFixed(2);
+                displayDiscount.value = discount.toFixed(2);
+                displayTotal.value = totalAmount.toFixed(2);
             }
+
             const applyCouponBtn = document.getElementById("apply-coupon");
             const couponInput = document.getElementById("coupon_code");
             const couponMsg = document.getElementById("coupon-message");
@@ -464,10 +491,17 @@
                             couponMsg.textContent = data.message;
                             couponMsg.className = "text-success";
 
-                            document.querySelector("input[name='total_amount']").value = data.final_total.toFixed(2);
+                            discountInput.value = parseFloat(data.discount).toFixed(2);
+                            totalInput.value = parseFloat(data.final_total).toFixed(2);
+
+                            displayDiscount.value = discountInput.value;
+                            displayTotal.value = totalInput.value;
                         } else {
                             couponMsg.textContent = data.message;
                             couponMsg.className = "text-danger";
+                            discountInput.value = 0;
+                            displayDiscount.value = "0.00";
+                            calculateTotal();
                         }
                     })
                     .catch(() => {

@@ -10,6 +10,16 @@ use App\Models\User;
 
 class UserController extends Controller
 {
+    public function index()
+    {
+        $users = User::get();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'User list fetched successfully.',
+            'data' => $users
+        ]);
+    }
     /**
      * Update user profile details
      */
@@ -22,8 +32,8 @@ class UserController extends Controller
             'email'         => 'sometimes|email|unique:users,email,' . $request->id,
             'phone_number'  => 'sometimes|string|max:15|unique:users,phone_number,' . $request->id,
             'gender'        => 'sometimes|in:male,female,other',
-            'address_line_1'=> 'sometimes|string|max:255',
-            'address_line_2'=> 'sometimes|string|max:255',
+            'address_line_1' => 'sometimes|string|max:255',
+            'address_line_2' => 'sometimes|string|max:255',
             'city'          => 'sometimes|string|max:100',
             'state'         => 'sometimes|string|max:100',
             'pincode'       => 'sometimes|string|max:20',
@@ -62,7 +72,7 @@ class UserController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'id'              => 'required|exists:users,id',
-            'current_password'=> 'required|string',
+            'current_password' => 'required|string',
             'new_password'    => 'required|string|min:6|confirmed', // confirm with new_password_confirmation
         ]);
 

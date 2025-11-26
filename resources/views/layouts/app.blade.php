@@ -493,6 +493,7 @@
         toastr.info("{{ session('info') }}");
         @endif
     </script>
+    @yield('js')
 </body>
 
 </html>

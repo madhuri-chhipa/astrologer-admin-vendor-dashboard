@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\PaymentGateway;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -40,16 +41,20 @@ class OrderController extends Controller
     {
         $users = User::all();
         $products = Product::all();
+        $gateways = PaymentGateway::where('status', 1)
+            ->select('id', 'name', 'slug', 'provider', 'mode')
+            ->orderBy('name', 'asc')
+            ->get();
         $shippingCharges = config('constant.shippingCharges');
-        return view('orders.create', compact('users', 'products', 'shippingCharges'));
+        return view('orders.create', compact('users', 'products', 'shippingCharges', 'gateways'));
     }
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'user_id'            => 'nullable|exists:users,id',
+            'user_id'            => 'required|exists:users,id',
             'status'             => 'required|in:Pending,Processing,Shipped,Delivered,Cancelled,Refunded',
             'payment_status'     => 'required|in:Paid,Unpaid,Failed,COD',
-            'total_amount'       => 'required|numeric|min:0',
+            'amount'             => 'required|numeric|min:0',
             'billing_name'       => 'required|string|max:255',
             'billing_phone'      => 'required|string|max:20',
             'billing_street'     => 'required|string|max:255',
@@ -64,11 +69,13 @@ class OrderController extends Controller
             'shipping_pincode'   => 'nullable|string|max:20',
             'shipping_state'     => 'nullable|string|max:100',
             'shipping_country'   => 'nullable|string|max:100',
-            'payment_method'     => 'required|in:Card,UPI,COD,Wallet',
+            'payment_method'     => 'required',
             'shipping_method'    => 'required|string|max:100',
             'shipping_charge'    => 'nullable|numeric|min:0',
             'tracking_number'    => 'nullable|string|max:150',
             'order_notes'        => 'nullable|string|max:1000',
+            'discount'           => 'nullable|numeric|min:0',
+            'total_amount'       => 'required|numeric|min:0',
             'products'           => 'required|json', // [{id:1, quantity:2}, ...]
         ]);
 
@@ -99,18 +106,22 @@ class OrderController extends Controller
         $order = Order::findOrFail($id);
         $users = User::all();
         $products = Product::all();
+        $gateways = PaymentGateway::where('status', 1)
+            ->select('id', 'name', 'slug', 'provider', 'mode')
+            ->orderBy('name', 'asc')
+            ->get();
         $shippingCharges = config('constant.shippingCharges');
-        return view('orders.edit', compact('order', 'users', 'products', 'shippingCharges'));
+        return view('orders.edit', compact('order', 'users', 'products', 'shippingCharges', 'gateways'));
     }
     // ✅ Store new order
     public function update(Request $request, $id)
     {
         $order = Order::findOrFail($id);
         $validated = $request->validate([
-            'user_id'            => 'nullable|exists:users,id',
+            'user_id'            => 'required|exists:users,id',
             'status'             => 'required|in:Pending,Processing,Shipped,Delivered,Cancelled,Refunded',
             'payment_status'     => 'required|in:Paid,Unpaid,Failed,COD',
-            'total_amount'       => 'required|numeric|min:0',
+            'amount'             => 'required|numeric|min:0',
             'billing_name'       => 'required|string|max:255',
             'billing_phone'      => 'required|string|max:20',
             'billing_street'     => 'required|string|max:255',
@@ -125,7 +136,9 @@ class OrderController extends Controller
             'shipping_pincode'   => 'nullable|string|max:20',
             'shipping_state'     => 'nullable|string|max:100',
             'shipping_country'   => 'nullable|string|max:100',
-            'payment_method'     => 'required|in:Card,UPI,COD,Wallet',
+            'discount'           => 'nullable|numeric|min:0',
+            'total_amount'       => 'required|numeric|min:0',
+            'payment_method'     => 'required',
             'shipping_method'    => 'required|string|max:100',
             'shipping_charge'    => 'nullable|numeric|min:0',
             'tracking_number'    => 'nullable|string|max:150',

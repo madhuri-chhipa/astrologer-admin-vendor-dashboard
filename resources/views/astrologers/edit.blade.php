@@ -25,34 +25,35 @@
                         <div class="col-md-6 mb-3">
                             <label class="form-label">First Name</label>
                             <input type="text" name="first_name" class="form-control"
-                                   value="{{ old('first_name', $astrologer->first_name) }}" required>
+                                   value="{{ old('first_name', $astrologer->first_name) }}" placeholder="Enter your first name" required>
                         </div>
 
                         <!-- Last Name -->
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Last Name</label>
                             <input type="text" name="last_name" class="form-control"
-                                   value="{{ old('last_name', $astrologer->last_name) }}">
+                                   value="{{ old('last_name', $astrologer->last_name) }}"
+                                   placeholder="Enter your last name">
                         </div>
 
                         <!-- Email -->
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Email</label>
                             <input type="email" name="email" class="form-control"
-                                   value="{{ old('email', $astrologer->email) }}" required>
+                                   value="{{ old('email', $astrologer->email) }}" placeholder="Enter your email" required>
                         </div>
 
                         <!-- Phone Number -->
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Phone Number</label>
                             <input type="text" name="phone_number" class="form-control"
-                                   value="{{ old('phone_number', $astrologer->phone_number) }}" required>
+                                   value="{{ old('phone_number', $astrologer->phone_number) }}" placeholder="Enter your phone number" required>
                         </div>
 
                         <!-- Password -->
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Password (Leave blank if not changing)</label>
-                            <input type="password" name="password" class="form-control">
+                            <input type="password" name="password" class="form-control" placeholder="Enter your password">
                         </div>
 
                         <!-- Gender -->
@@ -70,21 +71,28 @@
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Specialization</label>
                             <input type="text" name="specialization" class="form-control"
-                                   value="{{ old('specialization', $astrologer->specialization) }}">
+                                   value="{{ old('specialization', $astrologer->specialization) }}" placeholder="Enter your specialization">
                         </div>
 
                         <!-- Experience Years -->
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Experience (Years)</label>
                             <input type="number" name="experience_years" class="form-control"
-                                   value="{{ old('experience_years', $astrologer->experience_years) }}">
+                                   value="{{ old('experience_years', $astrologer->experience_years) }}" placeholder="Enter your experience years">
                         </div>
 
                         <!-- Wallet Balance -->
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Wallet Balance</label>
                             <input type="number" step="0.01" name="wallet_balance" class="form-control"
-                                   value="{{ old('wallet_balance', $astrologer->wallet_balance) }}">
+                                   value="{{ old('wallet_balance', $astrologer->wallet_balance) }}" placeholder="Enter your wallet balance">
+                        </div>
+
+                        <!-- Amount -->
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Amount (per minute)</label>
+                            <input type="number" step="0.01" name="amount" placeholder="Enter your per minute charges/amount." class="form-control"
+                                   value="{{ old('amount', $astrologer->amount) }}">
                         </div>
 
                         <!-- Profile Photo -->

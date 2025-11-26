@@ -23,6 +23,7 @@ class Astrologer extends Authenticatable implements JWTSubject
         'email',
         'phone_number',
         'gender',
+        'amount',
         'specialization',
         'experience_years',
         'password',

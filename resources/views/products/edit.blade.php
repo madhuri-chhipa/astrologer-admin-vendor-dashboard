@@ -311,13 +311,14 @@
                                 </div>
                             </div>
                             <small class="form-text text-muted">
-                                You can reorder images or videos by dragging them.
+                                You can reorder images by dragging them.
                             </small>
                             @error('images')
                             <span class="text-danger">{{ $message }}</span>
                             @enderror
                         </div>
-                        <input type="hidden" name="images_order" id="images_order" value="{{ old('images_order', $product->images) }}">
+                        <input type="hidden" name="images_order" id="images_order"
+                            value="{{ old('images_order', is_array($product->media) ? implode(',', $product->media) : $product->media) }}">
 
                         <!-- Attributes -->
                         <!-- <div class="col-md-6 mb-3">
@@ -364,34 +365,31 @@
         var uploadedImages = [];
 
         // Load previous media if any
-        @if($product -> images)
-        uploadedImages = @json($product -> images);
+        @if($product -> media && count($product -> media))
+        uploadedImages = @json($product -> media); // <-- already array of URLs
+        console.log("Preview Images:", uploadedImages);
         @endif
 
         var myDropzone = new Dropzone("#product-dropzone", {
-            url: "{{ route('products.media.upload') }}",
-            paramName: "file",
-            maxFilesize: 10, // MB
-            acceptedFiles: "image/*,video/*",
+            url: "#", // No AJAX upload
+            autoProcessQueue: false,
             addRemoveLinks: true,
-            uploadMultiple: false,
+            dictRemoveFile: "×", // only cross icon
+            acceptedFiles: "image/*,video/*",
             previewsContainer: "#product-dropzone",
-            headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            },
             init: function() {
                 var dz = this;
 
-                // Display existing media as mock files
+                // Display existing images
                 uploadedImages.forEach(function(path) {
+                    var filename = path.split('/').pop();
                     var mockFile = {
-                        name: path.split('/').pop(),
+                        name: filename,
                         uploadedPath: path,
                         size: 12345
                     };
                     dz.emit("addedfile", mockFile);
 
-                    // If video, show generic thumbnail or video icon
                     if (path.match(/\.(mp4|webm|ogg)$/i)) {
                         dz.emit("thumbnail", mockFile, "/path-to-video-icon.png");
                     } else {
@@ -403,23 +401,20 @@
                     mockFile.previewElement.classList.add('dz-success');
                 });
 
-                // On new file upload success
-                dz.on("success", function(file, response) {
-                    file.uploadedPath = response.path;
-                    uploadedImages.push(response.path);
-                    file.previewElement.dropzoneFile = file;
+                dz.on("removedfile", function(file) {
+                    uploadedImages = uploadedImages.filter(img => img !== file.uploadedPath);
                     updateImageOrder();
                 });
 
-                // Remove file
-                dz.on("removedfile", function(file) {
-                    uploadedImages = uploadedImages.filter(img => img !== file.uploadedPath);
+                dz.on("addedfile", function(file) {
+                    file.uploadedPath = file.name;
+                    uploadedImages.push(file.uploadedPath);
                     updateImageOrder();
                 });
             }
         });
 
-        // Enable drag-and-drop sorting with SortableJS
+        // Drag & drop sorting
         new Sortable(document.querySelector("#product-dropzone"), {
             animation: 150,
             ghostClass: "sortable-ghost",
@@ -436,9 +431,12 @@
             }
         });
 
-        // Update hidden input with final order
         function updateImageOrder() {
-            document.getElementById("images_order").value = JSON.stringify(uploadedImages);
+            document.getElementById("images_order").value = uploadedImages.join(',');
         }
+
+        // Initialize hidden input
+        updateImageOrder();
     </script>
+
 </x-app-layout>

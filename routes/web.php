@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\BookingController;
+use App\Http\Controllers\Admin\PaymentGatewayController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\ChangePasswordController;
 use Illuminate\Support\Facades\Route;
@@ -35,7 +36,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/users/{id}/edit', [UserController::class, 'edit'])->name('users.edit');
     Route::put('/users/{id}', [UserController::class, 'update'])->name('users.update');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
-    Route::get('/astrologers', fn() => view('astrologers.list'))->name('astrologers.list');
+    Route::get('/astrologers', fn() => view('astrologers.list'))->name('astrologers.index');
     Route::get('/astrologers/create', [AstrologerController::class, 'create'])->name('astrologers.create');
     Route::post('/astrologers', [AstrologerController::class, 'store'])->name('astrologers.store');
     Route::get('/astrologers/{id}/edit', [AstrologerController::class, 'edit'])->name('astrologers.edit');
@@ -68,6 +69,15 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/edit/{id}', [OrderController::class, 'edit'])->name('orders.edit');
         Route::put('/update/{id}', [OrderController::class, 'update'])->name('orders.update');
         Route::delete('/delete/{id}', [OrderController::class, 'destroy'])->name('orders.destroy');
+    });
+    Route::prefix('payment_gateways')->group(function () {
+        Route::get('/', [PaymentGatewayController::class, 'index'])->name('payment_gateways.index');
+        Route::get('/create', [PaymentGatewayController::class, 'create'])->name('payment_gateways.create');
+        Route::post('/store', [PaymentGatewayController::class, 'store'])->name('payment_gateways.store');
+        Route::get('/edit/{id}', [PaymentGatewayController::class, 'edit'])->name('payment_gateways.edit');
+        Route::put('/update/{id}', [PaymentGatewayController::class, 'update'])->name('payment_gateways.update');
+        Route::delete('/delete/{id}', [PaymentGatewayController::class, 'destroy'])->name('payment_gateways.destroy');
+        Route::post('/{id}/toggle-status', [PaymentGatewayController::class, 'toggleStatus'])->name('payment_gateways.toggleStatus');
     });
     // Coupons Routes
     Route::prefix('coupons')->group(function () {

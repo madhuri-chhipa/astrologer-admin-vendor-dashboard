@@ -18,6 +18,8 @@ class Order extends Model
         'quantities',
         'status',
         'payment_status',
+        'amount',
+        'discount',
         'total_amount',
         'order_date',
         'billing_address',

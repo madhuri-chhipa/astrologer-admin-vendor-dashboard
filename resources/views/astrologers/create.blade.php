@@ -79,6 +79,12 @@
                             <input type="number" step="0.01" name="wallet_balance" class="form-control" placeholder="Enter your wallet balance" value="{{ old('wallet_balance', 0.00) }}">
                         </div>
 
+                        <!-- Amount -->
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Amount (per minute)</label>
+                            <input type="number" step="0.01" name="amount" class="form-control" placeholder="Enter your per minute charges/amount." value="{{ old('amount', 0.00) }}">
+                        </div>
+
                         <!-- Profile Photo -->
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Profile Photo</label>

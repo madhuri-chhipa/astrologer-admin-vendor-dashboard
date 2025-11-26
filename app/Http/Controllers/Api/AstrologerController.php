@@ -10,6 +10,16 @@ use Illuminate\Support\Facades\Validator;
 
 class AstrologerController extends Controller
 {
+    public function index()
+    {
+        $astrologers = Astrologer::get();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Astrologer list fetched successfully.',
+            'data' => $astrologers
+        ]);
+    }
     /**
      * Update astrologer details
      */
@@ -17,13 +27,13 @@ class AstrologerController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'id'              => 'required|exists:astrologers,id',
-            'first_name'            => 'sometimes|string|max:255',
-            'last_name'            => 'sometimes|string|max:255',
+            'first_name'      => 'sometimes|string|max:255',
+            'last_name'       => 'sometimes|string|max:255',
             'email'           => 'sometimes|email|unique:astrologers,email,' . $request->id,
             'phone_number'    => 'sometimes|string|digits:10|unique:astrologers,phone_number,' . $request->id,
             'gender'          => 'sometimes|in:male,female,other',
             'specialization'  => 'sometimes|string|max:255',
-            'experience_years'=> 'sometimes|integer|min:0',
+            'experience_years' => 'sometimes|integer|min:0',
             'profile_photo'   => 'sometimes|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
@@ -60,7 +70,7 @@ class AstrologerController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'id'              => 'required|exists:astrologers,id',
-            'current_password'=> 'required|string',
+            'current_password' => 'required|string',
             'new_password'    => 'required|string|min:6|confirmed', // confirm with new_password_confirmation
         ]);
 

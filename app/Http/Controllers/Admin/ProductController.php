@@ -112,38 +112,57 @@ class ProductController extends Controller
         return redirect()->route('products.index')->with('success', 'Product created successfully.');
     }
 
-    public function upload(Request $request)
-    {
-        $request->validate([
-            'file' => 'required|file|mimes:jpg,jpeg,png,gif,webp,mp4,mov,avi|max:10240', // max 10MB
-        ]);
+    // public function upload(Request $request)
+    // {
+    //     $request->validate([
+    //         'file' => 'required|file|mimes:jpg,jpeg,png,gif,webp,mp4,mov,avi|max:10240', // max 10MB
+    //     ]);
 
-        $file = $request->file('file');
-        $filename = uniqid('product_') . '.' . $file->getClientOriginalExtension();
-        $path = $file->storeAs('products', $filename, 'public');
+    //     $file = $request->file('file');
+    //     $filename = uniqid('product_') . '.' . $file->getClientOriginalExtension();
+    //     $path = $file->storeAs('products', $filename, 'public');
 
-        return response()->json([
-            'success' => true,
-            'path' => asset('public/assets/' . $path)
-        ]);
-    }
+    //     return response()->json([
+    //         'success' => true,
+    //         'path' => asset('public/assets/' . $path)
+    //     ]);
+    // }
 
     public function edit($id)
     {
         $product = Product::findOrFail($id);
-        $categories = Category::whereNull('parent_category_id') // only top-level categories
+
+        $categories = Category::whereNull('parent_category_id')
             ->where('is_active', 1)
             ->orderBy('display_order', 'asc')
             ->get();
 
-        // Get subcategories grouped by parent_category_id
         $subcategories = Category::whereNotNull('parent_category_id')
             ->where('is_active', 1)
             ->orderBy('display_order', 'asc')
             ->get()
             ->groupBy('parent_category_id');
+
+        // Prepare media URLs for Dropzone
+        $mediaUrls = [];
+        if ($product->media) {
+            $existing = explode(',', $product->media); // explode comma-separated string
+            foreach ($existing as $img) {
+                $path = $img;
+                if (!str_contains($path, 'products/')) {
+                    $path = 'products/' . ltrim($img, '/');
+                }
+                $mediaUrls[] = asset($path);
+            }
+        }
+
+        // Pass array of URLs to Blade
+        $product->media = $mediaUrls;
+
         return view('products.edit', compact('product', 'categories', 'subcategories'));
     }
+
+
 
     public function update(Request $request, $id)
     {
@@ -157,41 +176,49 @@ class ProductController extends Controller
             'subcategory_id' => 'nullable|exists:categories,id',
             'short_description' => 'nullable|string|max:255',
             'description' => 'nullable|string',
-            'images_order' => 'nullable|string', // JSON array from hidden input
+            'images_order' => 'nullable|string', // comma-separated filenames from hidden input
             'gst_slab' => 'required|in:5,12,18,28',
             'product_image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
         $product = Product::findOrFail($id);
 
-        $images = [];
-        if ($request->has('images_order') && !empty($request->images_order)) {
-            $images = json_decode($request->images_order, true);
-        }
-        $product_image = $product->product_image;
-
-        // Handle new product image upload
+        // Handle product_image upload
         if ($request->hasFile('product_image')) {
-            // Delete old image if exists
             if ($product->product_image) {
                 $oldPath = public_path(parse_url($product->product_image, PHP_URL_PATH));
                 if (file_exists($oldPath)) {
                     unlink($oldPath);
                 }
             }
-
-            // Upload new image to public/products/
             $file = $request->file('product_image');
             $filename = uniqid('product_') . '.' . $file->getClientOriginalExtension();
-            $destinationPath = public_path('products');
-            $file->move($destinationPath, $filename);
+            $file->move(public_path('products'), $filename);
             $product_image = asset('products/' . $filename);
+        } else {
+            $product_image = $product->product_image;
         }
-        $mediaUrls = [];
-        foreach ($images as $img) {
-            $filename = basename($img); // Get the file name only
-            $mediaUrls[] = asset('products/' . $filename);
+
+        // --- Handle media files (images/videos) ---
+        $mediaPaths = [];
+        if ($request->images_order) {
+            $images = explode(',', $request->images_order);
+
+            foreach ($images as $img) {
+                $img = trim($img);
+
+                // If this is a URL, extract just the filename
+                if (filter_var($img, FILTER_VALIDATE_URL)) {
+                    $img = basename(parse_url($img, PHP_URL_PATH));
+                }
+
+                // Build the full URL for frontend
+                $mediaPaths[] = asset('products/' . $img); // adjust folder if needed
+            }
         }
+
+        // Save as comma-separated string for DB
+        $mediaString = !empty($mediaPaths) ? implode(',', $mediaPaths) : null;
         $product->update([
             'name' => $request->name,
             'sku' => $request->sku,
@@ -203,7 +230,7 @@ class ProductController extends Controller
             'subcategory_id' => $request->subcategory_id ?? null,
             'short_description' => $request->short_description,
             'description' => $request->description,
-            'media' => !empty($mediaUrls) ? json_encode($mediaUrls) : null,
+            'media' => $mediaString,
             'tags' => $request->tags,
             'meta_tags' => $request->meta_tags,
             'meta_keywords' => $request->meta_keywords,

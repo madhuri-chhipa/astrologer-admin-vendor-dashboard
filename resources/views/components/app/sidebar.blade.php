@@ -75,7 +75,7 @@
                     </div>
                     <i class="fas fa-chevron-down small ms-auto"></i>
                 </a>
-                <div class="collapse {{ is_current_route(['astrologers.create','astrologers.list']) ? 'show' : '' }}" id="collapseAstrologers">
+                <div class="collapse {{ is_current_route(['astrologers.create','astrologers.index']) ? 'show' : '' }}" id="collapseAstrologers">
                     <ul class="nav flex-column ms-3">
                         <li class="nav-item my-1">
                             <a class="nav-link text-white py-2 {{ is_current_route('astrologers.create') ? 'active bg-secondary' : '' }}" href="{{ route('astrologers.create') }}">
@@ -83,7 +83,7 @@
                             </a>
                         </li>
                         <li class="nav-item my-1">
-                            <a class="nav-link text-white py-2 {{ is_current_route('astrologers.list') ? 'active bg-secondary' : '' }}" href="{{ route('astrologers.list') }}">
+                            <a class="nav-link text-white py-2 {{ is_current_route('astrologers.index') ? 'active bg-secondary' : '' }}" href="{{ route('astrologers.index') }}">
                                 List Astrologers
                             </a>
                         </li>
