@@ -127,6 +127,7 @@ class BookingController extends Controller
             'booking_status' => 'pending',
             'payment_method' => $request->payment_method,
         ]);
+        
         switch ($paymentMethod->slug) {
             case 'cod':
                 // No redirect - mark as unpaid, pending confirmation
