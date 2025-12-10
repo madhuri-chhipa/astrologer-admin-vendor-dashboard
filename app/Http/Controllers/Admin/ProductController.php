@@ -51,7 +51,7 @@ class ProductController extends Controller
             'description' => 'nullable|string',
             'images_order' => 'nullable|string', // JSON array from hidden field
             'gst_slab' => 'required|in:5,12,18,28',
-            'product_image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'product_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         $images = [];
@@ -178,7 +178,7 @@ class ProductController extends Controller
             'description' => 'nullable|string',
             'images_order' => 'nullable|string', // comma-separated filenames from hidden input
             'gst_slab' => 'required|in:5,12,18,28',
-            'product_image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'product_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         $product = Product::findOrFail($id);

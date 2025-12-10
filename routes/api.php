@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AstrologerController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentGatewayController;
 use App\Http\Controllers\Api\ProductController;
@@ -20,7 +21,7 @@ Route::prefix('auth')->group(function () {   // OTP step
     Route::post('/verify-signup-otp', [AuthController::class, 'verifySignupOtp']);
     Route::post('/resend-otp', [AuthController::class, 'resendOtp']);
     Route::middleware('auth:api')->post('/logout', [AuthController::class, 'logout']);
-    Route::post('/auth/get-data', [AuthController::class, 'getData']);
+    Route::post('/get-data', [AuthController::class, 'getData']);
 });
 
 Route::post('/astrologers/update', [AstrologerController::class, 'update']);
@@ -53,4 +54,6 @@ Route::get('/bookings/available-slots', [BookingController::class, 'getAvailable
 Route::post('/bookings', [BookingController::class, 'store']);
 Route::get('/users', [UserController::class, 'index']); // returns users list
 Route::get('/astrologers', [AstrologerController::class, 'index']); // returns astrologers list
+Route::post('/chat/send', [ChatController::class, 'sendMessage']);
+Route::get('/chat/messages', [ChatController::class, 'fetchMessages']);
 Route::middleware('auth:api')->post('/apply-coupon', [CouponController::class, 'validateCoupon']);

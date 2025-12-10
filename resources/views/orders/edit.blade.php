@@ -317,7 +317,7 @@
                                         </div>
                                         <!-- Image -->
                                         <div class="ratio ratio-1x1 bg-light">
-                                            <img src="{{ $product->product_image ?? 'https://test.finsova.in/images/no-image.png' }}"
+                                            <img src="{{ $product->product_image ?? '' }}"
                                                 class="card-img-top object-fit-cover p-2 rounded-3"
                                                 alt="{{ $product->name }}">
                                         </div>

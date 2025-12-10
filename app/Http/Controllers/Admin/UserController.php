@@ -67,7 +67,7 @@ class UserController extends Controller
             'pincode'          => 'nullable|string|max:20',
             'country'          => 'nullable|string|max:100',
             'is_verified'      => 'nullable|boolean',
-            'profile_photo'    => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'profile_photo'    => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         $data = [
@@ -87,7 +87,20 @@ class UserController extends Controller
         ];
 
         if ($request->hasFile('profile_photo')) {
-            $data['profile_photo'] = $request->file('profile_photo')->store('users', 'public');
+            // Delete old image if exists
+            if ($request->profile_photo) {
+                $oldPath = public_path(parse_url($request->profile_photo, PHP_URL_PATH));
+                if (file_exists($oldPath)) {
+                    unlink($oldPath);
+                }
+            }
+
+            // Upload new image to public/users/
+            $file = $request->file('profile_photo');
+            $filename = uniqid('user_') . '.' . $file->getClientOriginalExtension();
+            $destinationPath = public_path('users');
+            $file->move($destinationPath, $filename);
+            $data['profile_photo'] = asset('users/' . $filename);
         }
 
         User::create($data);
@@ -120,7 +133,7 @@ class UserController extends Controller
             'pincode'          => 'nullable|string|max:20',
             'country'          => 'nullable|string|max:100',
             'is_verified'      => 'nullable|boolean',
-            'profile_photo'    => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'profile_photo'    => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         $data = $request->except('password', 'profile_photo');
@@ -132,7 +145,18 @@ class UserController extends Controller
 
         // Handle profile photo upload
         if ($request->hasFile('profile_photo')) {
-            $data['profile_photo'] = $request->file('profile_photo')->store('users', 'public');
+            if ($user->profile_photo) {
+                $oldPath = public_path(parse_url($user->profile_photo, PHP_URL_PATH));
+                if (file_exists($oldPath)) {
+                    unlink($oldPath);
+                }
+            }
+            $file = $request->file('profile_photo');
+            $filename = uniqid('user_') . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('users'), $filename);
+            $data['profile_photo'] = asset('users/' . $filename);
+        } else {
+            $data['profile_photo'] = $user->profile_photo;
         }
 
         $user->update($data);

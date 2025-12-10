@@ -27,14 +27,14 @@ class AstrologerController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'id'              => 'required|exists:astrologers,id',
-            'first_name'      => 'sometimes|string|max:255',
-            'last_name'       => 'sometimes|string|max:255',
-            'email'           => 'sometimes|email|unique:astrologers,email,' . $request->id,
-            'phone_number'    => 'sometimes|string|digits:10|unique:astrologers,phone_number,' . $request->id,
-            'gender'          => 'sometimes|in:male,female,other',
-            'specialization'  => 'sometimes|string|max:255',
-            'experience_years' => 'sometimes|integer|min:0',
-            'profile_photo'   => 'sometimes|image|mimes:jpg,jpeg,png|max:2048',
+            'first_name'      => 'nullable|string|max:255',
+            'last_name'       => 'nullable|string|max:255',
+            'email'           => 'nullable|email|unique:astrologers,email,' . $request->id,
+            'phone_number'    => 'nullable|string|digits:10|unique:astrologers,phone_number,' . $request->id,
+            'gender'          => 'nullable|in:male,female,other',
+            'specialization'  => 'nullable|string|max:255',
+            'experience_years' => 'nullable|integer|min:0',
+            'profile_photo'   => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         if ($validator->fails()) {
@@ -52,9 +52,19 @@ class AstrologerController extends Controller
             ], 404);
         }
 
-        if ($request->hasFile('profile_photo')) {
-            $path = $request->file('profile_photo')->store('profile_photos', 'public');
-            $astrologer->profile_photo = $path;
+         if ($request->hasFile('profile_photo')) {
+            if ($astrologer->profile_photo) {
+                $oldPath = public_path(parse_url($astrologer->profile_photo, PHP_URL_PATH));
+                if (file_exists($oldPath)) {
+                    unlink($oldPath);
+                }
+            }
+            $file = $request->file('profile_photo');
+            $filename = uniqid('astrologer_') . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('astrologers'), $filename);
+            $astrologer->profile_photo = asset('astrologers/' . $filename);
+        } else {
+            $astrologer->profile_photo = $astrologer->profile_photo;
         }
 
         $astrologer->fill($request->except('profile_photo', 'id'));

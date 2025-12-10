@@ -30,21 +30,34 @@ class CategoryController extends Controller
             'category_name' => 'required|string|max:255',
             'parent_category_id' => 'nullable|exists:categories,id',
             'category_description' => 'nullable|string',
-            'category_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'category_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'display_order' => 'nullable|integer',
             'is_active' => 'nullable|boolean',
         ]);
 
-        $imagePath = null;
         if ($request->hasFile('category_image')) {
-            $imagePath = $request->file('category_image')->store('categories', 'public');
+            // Delete old image if exists
+            if ($request->category_image) {
+                $oldPath = public_path(parse_url($request->category_image, PHP_URL_PATH));
+                if (file_exists($oldPath)) {
+                    unlink($oldPath);
+                }
+            }
+
+            // Upload new image to public/astrologrs/
+            $file = $request->file('category_image');
+            $filename = uniqid('category_') . '.' . $file->getClientOriginalExtension();
+            $destinationPath = public_path('categories');
+            $file->move($destinationPath, $filename);
+            $category_image = asset('categories/' . $filename);
         }
+        
         Category::create([
             'category_name' => $request->category_name,
             'parent_category_id' => $request->parent_category_id ?? null,
             'category_slug' => Str::slug($request->category_name),
             'category_description' => $request->category_description,
-            'category_image' => $imagePath,
+            'category_image' => $category_image ?? null,
             'display_order' => $request->display_order ?? 0,
             'is_active' => $request->is_active ?? 1,
         ]);
@@ -55,7 +68,7 @@ class CategoryController extends Controller
     public function edit($id)
     {
         $category = Category::find($id);
-        if(!$category) {
+        if (!$category) {
             return redirect()->route('categories.index')->with('error', 'Category not found.');
         }
         $categories = Category::whereNull('parent_category_id') // only top-level categories
@@ -71,16 +84,26 @@ class CategoryController extends Controller
             'category_name' => 'required|string|max:255',
             'parent_category_id' => 'nullable|exists:categories,id',
             'category_description' => 'nullable|string',
-            'category_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'category_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'display_order' => 'nullable|integer',
             'is_active' => 'nullable|boolean',
         ]);
 
         $category = Category::findOrFail($id);
 
-        $imagePath = $category->category_image;
         if ($request->hasFile('category_image')) {
-            $imagePath = $request->file('category_image')->store('categories', 'public');
+            if ($category->category_image) {
+                $oldPath = public_path(parse_url($category->category_image, PHP_URL_PATH));
+                if (file_exists($oldPath)) {
+                    unlink($oldPath);
+                }
+            }
+            $file = $request->file('category_image');
+            $filename = uniqid('category_') . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('categories'), $filename);
+            $category_image = asset('categories/' . $filename);
+        } else {
+            $category_image = $category->category_image;
         }
 
         $category->update([
@@ -88,7 +111,7 @@ class CategoryController extends Controller
             'parent_category_id' => $request->parent_category_id ?? null,
             'category_slug' => Str::slug($request->category_name),
             'category_description' => $request->category_description,
-            'category_image' => $imagePath,
+            'category_image' => $category_image,
             'display_order' => $request->display_order ?? 0,
             'is_active' => $request->is_active ?? 1,
         ]);

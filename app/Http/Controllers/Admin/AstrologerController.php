@@ -65,7 +65,7 @@ class AstrologerController extends Controller
             'experience_years' => 'nullable|integer|min:0',
             'wallet_balance'  => 'nullable|numeric|min:0',
             'is_verified'     => 'nullable|boolean',
-            'profile_photo'   => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'profile_photo'   => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         $data = [
@@ -83,8 +83,20 @@ class AstrologerController extends Controller
         ];
         // Handle profile photo upload
         if ($request->hasFile('profile_photo')) {
-            $path = $request->file('profile_photo')->store('astrologers', 'public');
-            $data['profile_photo'] = $path;
+            // Delete old image if exists
+            if ($request->profile_photo) {
+                $oldPath = public_path(parse_url($request->profile_photo, PHP_URL_PATH));
+                if (file_exists($oldPath)) {
+                    unlink($oldPath);
+                }
+            }
+
+            // Upload new image to public/astrologrs/
+            $file = $request->file('profile_photo');
+            $filename = uniqid('astrologer_') . '.' . $file->getClientOriginalExtension();
+            $destinationPath = public_path('astrologers');
+            $file->move($destinationPath, $filename);
+            $data['profile_photo'] = asset('astrologers/' . $filename);
         }
 
         Astrologer::create($data);
@@ -117,7 +129,7 @@ class AstrologerController extends Controller
             'specialization'  => 'nullable|string|max:255',
             'experience_years' => 'nullable|integer|min:0',
             'wallet_balance'  => 'nullable|numeric|min:0',
-            'profile_photo'   => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'profile_photo'   => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         $data = $request->except('password', 'profile_photo');
@@ -129,7 +141,18 @@ class AstrologerController extends Controller
 
         // Handle profile photo upload
         if ($request->hasFile('profile_photo')) {
-            $data['profile_photo'] = $request->file('profile_photo')->store('astrologers', 'public');
+            if ($astrologer->profile_photo) {
+                $oldPath = public_path(parse_url($astrologer->profile_photo, PHP_URL_PATH));
+                if (file_exists($oldPath)) {
+                    unlink($oldPath);
+                }
+            }
+            $file = $request->file('profile_photo');
+            $filename = uniqid('astrologer_') . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('astrologers'), $filename);
+            $data['profile_photo'] = asset('astrologers/' . $filename);
+        } else {
+            $data['profile_photo'] = $astrologer->profile_photo;
         }
 
         $astrologer->update($data);
