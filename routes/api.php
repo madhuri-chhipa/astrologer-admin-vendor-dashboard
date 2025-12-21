@@ -29,7 +29,7 @@ Route::post('/astrologers/change-password', [AstrologerController::class, 'chang
 Route::post('/user/update', [UserController::class, 'updateProfile']);
 Route::post('/user/change-password', [UserController::class, 'changePassword']);
 // Accept GET or POST
-Route::match(['get','post'], 'products', [ProductController::class, 'index']);
+Route::match(['get', 'post'], 'products', [ProductController::class, 'index']);
 Route::post('/product/single', [ProductController::class, 'getSingleProduct']);
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/categories/{category}/subcategories', [CategoryController::class, 'subcategories']);
@@ -54,6 +54,9 @@ Route::get('/bookings/available-slots', [BookingController::class, 'getAvailable
 Route::post('/bookings', [BookingController::class, 'store']);
 Route::get('/users', [UserController::class, 'index']); // returns users list
 Route::get('/astrologers', [AstrologerController::class, 'index']); // returns astrologers list
-Route::post('/chat/send', [ChatController::class, 'sendMessage']);
-Route::get('/chat/messages', [ChatController::class, 'fetchMessages']);
 Route::middleware('auth:api')->post('/apply-coupon', [CouponController::class, 'validateCoupon']);
+Route::get('/chat/messages', [ChatController::class, 'fetchMessages']);
+Route::post('/chat/send', [ChatController::class, 'sendMessage']);
+Route::get('/chat/conversations', [ChatController::class, 'conversations']);
+Route::get('/chat/unseen-count', [ChatController::class, 'unseenCount']);
+Route::post('/chat/mark-seen', [ChatController::class, 'markSeen']);
