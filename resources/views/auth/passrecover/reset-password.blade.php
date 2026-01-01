@@ -81,7 +81,7 @@
                                      style="background-image:url('../assets/img/image-sign-in.jpg')">
                                     <div class="blur mt-12 p-4 text-center border border-white border-radius-md position-absolute fixed-bottom m-4">
                                         <h2 class="mt-3 text-dark font-weight-bold">Enter our global community of developers.</h2>
-                                        <h6 class="text-dark text-sm mt-5">Copyright © {{ date('Y') }} Corporate UI Design System by Creative Tim.</h6>
+                                        <h6 class="text-dark text-sm mt-5">Copyright © {{ date('Y') }} Finsova Fintech Private Limited.</h6>
                                     </div>
                                 </div>
                             </div>

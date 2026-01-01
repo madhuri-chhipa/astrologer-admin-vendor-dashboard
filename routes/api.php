@@ -53,7 +53,7 @@ Route::middleware('auth:api')->get('/payment-gateways', [PaymentGatewayControlle
 Route::get('/bookings/available-slots', [BookingController::class, 'getAvailableSlots']);
 Route::post('/bookings', [BookingController::class, 'store']);
 Route::get('/users', [UserController::class, 'index']); // returns users list
-Route::get('/astrologers', [AstrologerController::class, 'index']); // returns astrologers list
+Route::get('/astrologers', [AstrologerController::class, 'index']); 
 Route::middleware('auth:api')->post('/apply-coupon', [CouponController::class, 'validateCoupon']);
 Route::get('/chat/messages', [ChatController::class, 'fetchMessages']);
 Route::post('/chat/send', [ChatController::class, 'sendMessage']);

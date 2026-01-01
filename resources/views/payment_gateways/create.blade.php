@@ -1,6 +1,6 @@
 <x-app-layout>
     <main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg">
-        <x-app.navbar title="Orders" subtitle="Add New Order" titleUrl="{{ route('orders.index') }}" />
+        <x-app.navbar title="Orders" subtitle="Add New Order" titleUrl="{{ route('orders.list') }}" />
 
         <div class="container-fluid py-4 px-5">
             <div class="card shadow-lg p-4 rounded-3">

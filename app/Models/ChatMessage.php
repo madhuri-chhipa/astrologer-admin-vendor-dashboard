@@ -4,10 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ChatMessage extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
+    protected $dates = ['deleted_at'];
 
     protected $fillable = [
         'user_id',
@@ -16,4 +18,14 @@ class ChatMessage extends Model
         'created_at',
         'updated_at'
     ];
+    
+    public function astrologer()
+    {
+        return $this->belongsTo(Astrologer::class, 'astrologer_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 }

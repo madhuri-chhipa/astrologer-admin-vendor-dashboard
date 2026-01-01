@@ -8,14 +8,138 @@ use App\Models\Product;
 use App\Models\Category;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Yajra\DataTables\Facades\DataTables;
+use Carbon\Carbon;
 
 class ProductController extends Controller
 {
     public function index()
     {
-        $products = Product::with('category')->get();
-        return view('products.list', compact('products'));
+        $categories = Category::orderBy('category_name')
+        ->get(['id','category_name']);
+        return view('products.list', compact('categories'));
     }
+    
+    public function getProductsData(Request $request)
+    {
+         $query = Product::query()
+            ->with(['category:id,category_name'])
+            ->select([
+                'id',
+                'category_id',
+                'name',
+                'sku',
+                'sale_price',
+                'original_price',
+                'quantity',
+                'product_image',
+                'is_featured',
+                'is_trending',
+                'status',
+                'created_at'
+            ])
+            ->when($request->name, fn ($q, $v) =>
+                $q->where('name', 'like', "%{$v}%")
+            )
+            ->when($request->sku, fn ($q, $v) =>
+                $q->where('sku', 'like', "%{$v}%")
+            )
+            ->when($request->status !== null && $request->status !== '', fn ($q) =>
+                $q->where('status', $request->status)
+            )
+            ->when($request->category_id, fn ($q, $v) =>
+                $q->where('category_id', $v)
+            )
+
+            ->when($request->is_featured !== null && $request->is_featured !== '', fn ($q) =>
+                $q->where('is_featured', $request->is_featured)
+            )
+
+            ->when($request->is_trending !== null && $request->is_trending !== '', fn ($q) =>
+                $q->where('is_trending', $request->is_trending)
+            )
+            ->when($request->from_date || $request->to_date, function ($q) use ($request) {
+                if ($request->from_date && $request->to_date) {
+                    $q->whereBetween('created_at', [
+                        Carbon::parse($request->from_date)->startOfDay(),
+                        Carbon::parse($request->to_date)->endOfDay()
+                    ]);
+                }
+                elseif ($request->from_date) {
+                    $q->whereDate('created_at', '>=', $request->from_date);
+                }
+                elseif ($request->to_date) {
+                    $q->whereDate('created_at', '<=', $request->to_date);
+                }
+            });
+
+        return DataTables::of($query)
+            ->addIndexColumn()
+
+            ->editColumn('product_image', function ($p) {
+                $img = $p->product_image
+                    ? asset($p->product_image)
+                    : asset('assets/img/no-image.png');
+
+                return '
+                    <a href="'.$img.'" target="_blank">
+                        <img src="'.$img.'" style="width:45px;height:45px;border-radius:6px;object-fit:cover">
+                    </a>
+                ';
+            })
+
+            ->addColumn('category', fn ($p) =>
+                $p->category->category_name ?? '-'
+            )
+
+            ->addColumn('price', fn ($p) =>
+                '₹'.$p->sale_price.' <br><small class="text-muted"><del>₹'.$p->original_price.'</del></small>'
+            )
+
+            ->editColumn('is_featured', fn ($p) =>
+                $p->is_featured ? '<span class="badge bg-success">Yes</span>' : '-'
+            )
+
+            ->editColumn('is_trending', fn ($p) =>
+                $p->is_trending ? '<span class="badge bg-info">Yes</span>' : '-'
+            )
+
+            ->addColumn('status', function ($c) {
+                return '
+                    <input type="checkbox"
+                        class="status-toggle"
+                        data-id="'.$c->id.'"
+                        data-toggle="toggle" 
+                        data-on="Active" 
+                        data-off="Inactive" 
+                        data-onstyle="primary" 
+                        data-offstyle="secondary"
+                        '.($c->status ? 'checked' : '').'>
+                ';
+            })
+
+            ->editColumn('created_at', fn ($p) =>
+                $p->created_at->format('d M Y')
+            )
+
+            ->addColumn('actions', fn ($p) =>
+                '<a href="'.route('products.edit',$p->id).'" class="text-secondary">
+                    <i class="fa fa-edit"></i>
+                </a>
+                <a href="javascript:void(0)" 
+                    class="text-danger delete-category"
+                    data-id="'.$p->id.'">
+                        <i class="fa fa-trash"></i>
+                </a>'
+            )
+
+            ->rawColumns([
+                'product_image','price','status',
+                'is_featured','is_trending','actions'
+            ])
+            ->toJson();
+    }
+
     public function create()
     {
         $categories = Category::whereNull('parent_category_id') // only top-level categories
@@ -62,27 +186,25 @@ class ProductController extends Controller
 
         // Handle new product image upload
         if ($request->hasFile('product_image')) {
-            // Delete old image if exists
-            if ($request->product_image) {
-                $oldPath = public_path(parse_url($request->product_image, PHP_URL_PATH));
-                if (file_exists($oldPath)) {
-                    unlink($oldPath);
-                }
-            }
-
-            // Upload new image to public/products/
             $file = $request->file('product_image');
             $filename = uniqid('product_') . '.' . $file->getClientOriginalExtension();
-            $destinationPath = public_path('products');
-            $file->move($destinationPath, $filename);
-            $product_image = asset('products/' . $filename);
+
+            $path = 'products';
+            $file->move(public_path($path), $filename);
+
+            // ✅ Store RELATIVE path only
+            $product_image = $path . '/' . $filename;
         }
+
         $mediaUrls = [];
         foreach ($images as $img) {
-            if (Str::startsWith($img, ['http://', 'https://'])) {
+            // If already a relative path like products/xyz.jpg
+            if (Str::startsWith($img, 'products/')) {
                 $mediaUrls[] = $img;
-            } else {
-                $mediaUrls[] = asset('products/' . $img);
+            }
+            // If only filename like xyz.jpg
+            else {
+                $mediaUrls[] = 'products/' . $img;
             }
         }
 
@@ -109,7 +231,7 @@ class ProductController extends Controller
             'status' => 1,
         ]);
 
-        return redirect()->route('products.index')->with('success', 'Product created successfully.');
+        return redirect()->route('products.list')->with('success', 'Product created successfully.');
     }
 
     // public function upload(Request $request)
@@ -162,8 +284,6 @@ class ProductController extends Controller
         return view('products.edit', compact('product', 'categories', 'subcategories'));
     }
 
-
-
     public function update(Request $request, $id)
     {
         $request->validate([
@@ -185,17 +305,21 @@ class ProductController extends Controller
 
         // Handle product_image upload
         if ($request->hasFile('product_image')) {
-            if ($product->product_image) {
-                $oldPath = public_path(parse_url($product->product_image, PHP_URL_PATH));
+            // ✅ Delete old photo
+            if (!empty($product->product_image)) {
+                $oldPath = public_path($product->product_image);
                 if (file_exists($oldPath)) {
                     unlink($oldPath);
                 }
             }
+            // ✅ Upload new photo
             $file = $request->file('product_image');
             $filename = uniqid('product_') . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('products'), $filename);
-            $product_image = asset('products/' . $filename);
-        } else {
+            $path = 'products';
+            $file->move(public_path($path), $filename);
+            // ✅ Store RELATIVE path only
+            $product_image = $path . '/' . $filename;
+        } else{
             $product_image = $product->product_image;
         }
 
@@ -207,13 +331,17 @@ class ProductController extends Controller
             foreach ($images as $img) {
                 $img = trim($img);
 
-                // If this is a URL, extract just the filename
+                // If frontend sent full URL, extract filename
                 if (filter_var($img, FILTER_VALIDATE_URL)) {
                     $img = basename(parse_url($img, PHP_URL_PATH));
                 }
 
-                // Build the full URL for frontend
-                $mediaPaths[] = asset('products/' . $img); // adjust folder if needed
+                // Store ONLY relative path
+                if (!Str::startsWith($img, 'products/')) {
+                    $img = 'products/' . $img;
+                }
+
+                $mediaPaths[] = $img;
             }
         }
 
@@ -241,12 +369,26 @@ class ProductController extends Controller
             'gst_slab' => $request->gst_slab,
         ]);
 
-        return redirect()->route('products.index')->with('success', 'Product updated successfully.');
+        return redirect()->route('products.list')->with('success', 'Product updated successfully.');
+    }
+
+    public function toggleStatus(Request $request, $id)
+    {
+        $product = Product::findOrFail($id);
+        $product->status = $request->status;
+        $product->save();
+        return response()->json([
+            'success' => true,
+            'status'  => $product->status
+        ]);
     }
 
     public function destroy($id)
     {
         Product::findOrFail($id)->delete();
-        return redirect()->route('products.index')->with('success', 'Product deleted successfully.');
+        return response()->json([
+            'status' => true,
+            'message' => 'Product deleted successfully'
+        ]);
     }
 }

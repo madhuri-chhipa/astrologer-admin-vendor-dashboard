@@ -3,16 +3,96 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use Yajra\DataTables\Facades\DataTables;
 use Illuminate\Http\Request;
 use App\Models\Category;
 use Illuminate\Support\Str;
+use Carbon\Carbon;
 
 class CategoryController extends Controller
 {
     public function index()
     {
         $categories = Category::all();
-        return view('categories.list', compact('categories'));
+        $parents = Category::whereNull('parent_category_id')
+            ->orWhere('parent_category_id', 0)
+            ->orderBy('category_name')
+            ->get(['id','category_name']);
+        return view('categories.list', compact('categories','parents'));
+    }
+
+    public function getCategoriesData(Request $request)
+    {
+        $query = Category::query()
+            ->with('parent:id,category_name')
+            ->when($request->name, fn ($q, $v) =>
+                $q->where('category_name', 'like', "%{$v}%")
+            )
+            ->when($request->parent_id, fn ($q, $v) =>
+                $q->where('parent_category_id', $v)
+            )
+            ->when($request->from_date || $request->to_date, function ($q) use ($request) {
+                if ($request->from_date && $request->to_date) {
+                    $q->whereBetween('created_at', [
+                        Carbon::parse($request->from_date)->startOfDay(),
+                        Carbon::parse($request->to_date)->endOfDay()
+                    ]);
+                }
+                elseif ($request->from_date) {
+                    $q->whereDate('created_at', '>=', $request->from_date);
+                }
+                elseif ($request->to_date) {
+                    $q->whereDate('created_at', '<=', $request->to_date);
+                }
+            })
+            ->when($request->status !== null, fn ($q) =>
+                $q->where('is_active', $request->status)
+            );
+
+        return DataTables::of($query)
+            ->addIndexColumn()
+
+            ->editColumn('category_image', function ($c) {
+                $img = $c->category_image
+                    ? asset($c->category_image)
+                    : asset('assets/img/default-category.png');
+
+                return '<img src="'.$img.'" style="width:40px;height:40px;border-radius:6px;object-fit:cover">';
+            })
+            ->editColumn('created_at', fn ($u) => $u->created_at->format('d/m/Y'))
+            ->addColumn('parent_name', fn ($c) =>
+                $c->parent ? $c->parent->category_name : '-'
+            )
+
+            ->addColumn('status', function ($c) {
+                return '
+                    <input type="checkbox"
+                        class="status-toggle"
+                        data-id="'.$c->id.'"
+                        data-toggle="toggle" 
+                        data-on="Active" 
+                        data-off="Inactive" 
+                        data-onstyle="primary" 
+                        data-offstyle="secondary"
+                        '.($c->is_active ? 'checked' : '').'>
+                ';
+            })
+
+            ->addColumn('actions', function ($c) {
+                return '
+                    <a href="'.route('categories.edit',$c->id).'">
+                        <i class="fa fa-edit"></i>
+                    </a>
+                    <a href="javascript:void(0)" 
+                        class="text-danger delete-category"
+                        data-id="'.$c->id.'">
+                            <i class="fa fa-trash"></i>
+                    </a>
+                ';
+            })
+
+            ->rawColumns(['category_image','status','actions'])
+            ->toJson();
     }
 
     public function create()
@@ -30,26 +110,20 @@ class CategoryController extends Controller
             'category_name' => 'required|string|max:255',
             'parent_category_id' => 'nullable|exists:categories,id',
             'category_description' => 'nullable|string',
-            'category_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'category_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp,avif|max:2048',
             'display_order' => 'nullable|integer',
             'is_active' => 'nullable|boolean',
         ]);
 
         if ($request->hasFile('category_image')) {
-            // Delete old image if exists
-            if ($request->category_image) {
-                $oldPath = public_path(parse_url($request->category_image, PHP_URL_PATH));
-                if (file_exists($oldPath)) {
-                    unlink($oldPath);
-                }
-            }
-
-            // Upload new image to public/astrologrs/
             $file = $request->file('category_image');
             $filename = uniqid('category_') . '.' . $file->getClientOriginalExtension();
-            $destinationPath = public_path('categories');
-            $file->move($destinationPath, $filename);
-            $category_image = asset('categories/' . $filename);
+
+            $path = 'category';
+            $file->move(public_path($path), $filename);
+
+            // ✅ Store RELATIVE path only
+            $data['category_image'] = $path . '/' . $filename;
         }
         
         Category::create([
@@ -84,28 +158,30 @@ class CategoryController extends Controller
             'category_name' => 'required|string|max:255',
             'parent_category_id' => 'nullable|exists:categories,id',
             'category_description' => 'nullable|string',
-            'category_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'category_image' => 'nullable|file|mimes:jpeg,png,jpg,gif,webp,avif|max:2048',
             'display_order' => 'nullable|integer',
             'is_active' => 'nullable|boolean',
         ]);
 
         $category = Category::findOrFail($id);
 
+        // Handle profile photo upload
         if ($request->hasFile('category_image')) {
-            if ($category->category_image) {
-                $oldPath = public_path(parse_url($category->category_image, PHP_URL_PATH));
+            // ✅ Delete old photo
+            if (!empty($category->category_image)) {
+                $oldPath = public_path($category->category_image);
                 if (file_exists($oldPath)) {
                     unlink($oldPath);
                 }
             }
+            // ✅ Upload new photo
             $file = $request->file('category_image');
             $filename = uniqid('category_') . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('categories'), $filename);
-            $category_image = asset('categories/' . $filename);
-        } else {
-            $category_image = $category->category_image;
+            $path = 'category';
+            $file->move(public_path($path), $filename);
+            // ✅ Store RELATIVE path only
+            $category_image = $path . '/' . $filename;
         }
-
         $category->update([
             'category_name' => $request->category_name,
             'parent_category_id' => $request->parent_category_id ?? null,
@@ -116,12 +192,31 @@ class CategoryController extends Controller
             'is_active' => $request->is_active ?? 1,
         ]);
 
-        return redirect()->route('categories.index')->with('success', 'Category updated successfully.');
+        return redirect()->route('categories.list')->with('success', 'Category updated successfully.');
+    }
+
+    public function toggleStatus(Request $request, $id)
+    {
+        $category = Category::findOrFail($id);
+        $category->is_active = $request->is_active;
+        if($category->is_active == '1'){
+            $status = 'active';
+        }else{
+            $status = 'inactive';
+        }
+        $category->save();
+        return response()->json([
+            'success' => true,
+            'status'  => $status
+        ]);
     }
 
     public function destroy($id)
     {
         Category::findOrFail($id)->delete();
-        return redirect()->route('categories.index')->with('success', 'Category deleted successfully.');
+        return response()->json([
+            'status' => true,
+            'message' => 'Category deleted successfully'
+        ]);
     }
 }

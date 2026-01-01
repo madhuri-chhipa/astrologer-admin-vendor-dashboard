@@ -8,9 +8,7 @@
                     document.write(new Date().getFullYear())
                 </script>
                 made with <i class="fa fa-heart"></i> by
-                <a href="https://www.creative-tim.com" class="text-secondary text-bold" target="_blank">Creative Tim</a> &
-                <a href="https://www.updivision.com" class="text-secondary text-bold" target="_blank">UPDIVISION</a>
-                for a better web.
+                <a href="https://www.creative-tim.com" class="text-secondary text-bold" target="_blank">Finsova Fintech Private Limited</a> 
             </div>
         </div>
         <div class="col-lg-6">

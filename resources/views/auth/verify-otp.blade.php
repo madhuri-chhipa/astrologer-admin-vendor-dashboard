@@ -30,6 +30,9 @@
                             <div class="card card-plain mt-8">
                                 <div class="card-header pb-0 text-left bg-transparent text-center">
                                     <h3 class="font-weight-black text-dark display-6">Admin Login</h3>
+                                    <p className="text-muted text-center small mb-2">
+                                        Please enter the 4-digit OTP sent to your registered mobile number or email address.
+                                    </p>
                                 </div>
                                 <div class="text-center">
                                     @if (session('status'))

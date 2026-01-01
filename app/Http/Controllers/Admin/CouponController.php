@@ -5,14 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Coupon;
 use Illuminate\Http\Request;
+use Yajra\DataTables\Facades\DataTables;
+use Carbon\Carbon;
 
 class CouponController extends Controller
 {
     // List all coupons
     public function index()
     {
-        $coupons = Coupon::orderBy('created_at', 'desc')->paginate(20);
-        return view('coupons.list', compact('coupons'));
+        return view('coupons.list');
     }
 
     // Show create form
@@ -21,6 +22,64 @@ class CouponController extends Controller
         return view('coupons.create');
     }
 
+    public function getCouponsData(Request $request)
+    {
+        $query = Coupon::query()
+            ->when($request->code, fn($q,$v) =>
+                $q->where('coupon_code','like',"%$v%")
+            )
+            ->when($request->discount_type, fn($q,$v) =>
+                $q->where('discount_type',$v)
+            )
+            ->when($request->status, fn($q,$v) =>
+                $q->where('status',$v)
+            )
+            ->when($request->from_date, fn($q,$v) =>
+                $q->whereDate('start_date','>=',$v)
+            )
+            ->when($request->to_date, fn($q,$v) =>
+                $q->whereDate('end_date','<=',$v)
+            );
+
+        return DataTables::of($query)
+            ->addIndexColumn()
+
+            ->editColumn('discount_value', function ($c) {
+                return $c->discount_type === 'percentage'
+                    ? $c->discount_value.'%'
+                    : '₹'.$c->discount_value;
+            })
+            ->editColumn('created_at', fn ($p) =>
+                $p->created_at->format('d M Y')
+            )
+            ->editColumn('start_date', fn($c) =>
+                \Carbon\Carbon::parse($c->start_date)->format('d/m/Y')
+            )
+
+            ->editColumn('end_date', fn($c) =>
+                \Carbon\Carbon::parse($c->end_date)->format('d/m/Y')
+            )
+
+            ->editColumn('status', function ($c) {
+                return $c->status == 'Active'
+                    ? '<span class="badge bg-success">Active</span>'
+                    : '<span class="badge bg-secondary">Expired</span>';
+            })
+
+            ->addColumn('actions', fn($c) =>
+                '<a href="'.route('coupons.edit',$c->id).'" class="text-primary">
+                    <i class="fa fa-edit"></i>
+                </a>
+                <a href="javascript:void(0)" 
+                    class="text-danger delete-category"
+                    data-id="'.$c->id.'">
+                        <i class="fa fa-trash"></i>
+                </a>'
+            )
+
+            ->rawColumns(['status','actions'])
+            ->toJson();
+    }
     // Store new coupon
     public function store(Request $request)
     {
@@ -34,7 +93,7 @@ class CouponController extends Controller
 
         Coupon::create($request->all());
 
-        return redirect()->route('coupons.index')->with('success', 'Coupon created successfully.');
+        return redirect()->route('coupons.list')->with('success', 'Coupon created successfully.');
     }
 
     public function validateCoupon(Request $request)
@@ -171,15 +230,16 @@ class CouponController extends Controller
 
         $coupon->update($request->all());
 
-        return redirect()->route('coupons.index')->with('success', 'Coupon updated successfully.');
+        return redirect()->route('coupons.list')->with('success', 'Coupon updated successfully.');
     }
 
     // Delete coupon
     public function destroy($id)
     {
-        $coupon = Coupon::findOrFail($id);
-        $coupon->delete();
-
-        return redirect()->route('coupons.index')->with('success', 'Coupon deleted successfully.');
+        Coupon::findOrFail($id)->delete();
+        return response()->json([
+            'status' => true,
+            'message' => 'Coupon deleted successfully'
+        ]);
     }
 }

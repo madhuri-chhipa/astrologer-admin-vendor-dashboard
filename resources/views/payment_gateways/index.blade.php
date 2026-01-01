@@ -1,6 +1,6 @@
 <x-app-layout>
     <main class="main-content container position-relative max-height-vh-100 h-100 border-radius-lg ">
-        <x-app.navbar title="Orders" />
+        <x-app.navbar title="Payment Gateways" />
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h4>Payment Gateways</h4>
             <a href="{{ route('payment_gateways.create') }}" class="btn btn-primary">Add New</a>

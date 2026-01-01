@@ -9,6 +9,8 @@ use App\Models\PaymentGateway;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Yajra\DataTables\Facades\DataTables;
+use Carbon\Carbon;
 
 class BookingController extends Controller
 {
@@ -16,6 +18,83 @@ class BookingController extends Controller
     {
         $bookings = Booking::with(['user', 'astrologer'])->latest()->paginate(10);
         return view('bookings.list', compact('bookings'));
+    }
+
+    public function getBookingsData(Request $request)
+    {
+        $query = Booking::with(['user','astrologer'])
+            ->when($request->customer, function ($q, $v) {
+                $q->whereHas('user', function ($q) use ($v) {
+                    $q->where('name','like',"%$v%")
+                    ->orWhere('email','like',"%$v%");
+                });
+            })
+            ->when($request->astrologer, function ($q, $v) {
+                $q->whereHas('astrologer', function ($q) use ($v) {
+                    $q->where('name','like',"%$v%");
+                });
+            })
+            ->when($request->payment_status, fn($q,$v) =>
+                $q->where('payment_status',$v)
+            )
+            ->when($request->booking_status, fn($q,$v) =>
+                $q->where('booking_status',$v)
+            )
+            ->when($request->from_date, fn($q,$v) =>
+                $q->whereDate('date','>=',$v)
+            )
+            ->when($request->to_date, fn($q,$v) =>
+                $q->whereDate('date','<=',$v)
+            );
+
+        return DataTables::of($query)
+            ->addIndexColumn()
+
+            ->addColumn('customer', fn($b) =>
+                optional($b->user)->name ?? '-'
+            )
+
+            ->addColumn('astrologer', fn($b) =>
+                optional($b->astrologer)->name ?? '-'
+            )
+
+            ->editColumn('final_amount', fn($b) =>
+                '₹'.$b->final_amount
+            )
+
+            ->editColumn('date', fn($b) =>
+                \Carbon\Carbon::parse($b->date)->format('d/m/Y')
+            )
+
+            ->editColumn('payment_status', function ($b) {
+                return match ($b->payment_status) {
+                    'paid' => '<span class="badge bg-success">Paid</span>',
+                    'failed' => '<span class="badge bg-danger">Failed</span>',
+                    default => '<span class="badge bg-warning">Pending</span>',
+                };
+            })
+
+            ->editColumn('booking_status', function ($b) {
+                return match ($b->booking_status) {
+                    'confirmed' => '<span class="badge bg-success">Confirmed</span>',
+                    'cancelled' => '<span class="badge bg-danger">Cancelled</span>',
+                    default => '<span class="badge bg-secondary">Pending</span>',
+                };
+            })
+
+            ->addColumn('actions', fn($b) =>
+                '<a href="'.route('bookings.list',$b->id).'" class="text-primary">
+                    <i class="fa fa-eye"></i>
+                </a>
+                <a href="javascript:void(0)" 
+                    class="text-danger delete-category"
+                    data-id="'.$b->id.'">
+                        <i class="fa fa-trash"></i>
+                </a>'
+            )
+
+            ->rawColumns(['payment_status','booking_status','actions'])
+            ->toJson();
     }
 
     public function create()
@@ -204,7 +283,7 @@ class BookingController extends Controller
                 //     'message' => 'Booking placed using Cash on Delivery.',
                 //     'data' => $booking
                 // ]);
-                return redirect()->route('bookings.index')->with('success', 'Booking created successfully.');
+                return redirect()->route('bookings.list')->with('success', 'Booking created successfully.');
             case 'razorpay':
                 return $this->processRazorpay($booking, $paymentMethod);
 
@@ -315,7 +394,7 @@ class BookingController extends Controller
                 //     'message' => 'Booking placed using Cash on Delivery.',
                 //     'data' => $booking
                 // ]);
-                return redirect()->route('bookings.index')->with('success', 'Booking updated successfully.');
+                return redirect()->route('bookings.list')->with('success', 'Booking updated successfully.');
             case 'razorpay':
                 return $this->processRazorpay($booking, $paymentMethod);
 
@@ -345,6 +424,9 @@ class BookingController extends Controller
     public function destroy($id)
     {
         Booking::findOrFail($id)->delete();
-        return redirect()->route('bookings.index')->with('success', 'Booking deleted successfully.');
+        return response()->json([
+            'status' => true,
+            'message' => 'Booking deleted successfully'
+        ]);
     }
 }

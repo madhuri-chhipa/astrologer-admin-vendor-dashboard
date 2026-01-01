@@ -8,32 +8,78 @@ use App\Models\PaymentGateway;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Yajra\DataTables\Facades\DataTables;
+use Carbon\Carbon;
 
 class OrderController extends Controller
 {
     // ✅ List all orders with filters
     public function index(Request $request)
     {
-        $query = Order::query()->with('user');
+        return view('orders.list');
+    }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
+    public function getOrdersData(Request $request)
+    {
+        $query = Order::query()
+            ->when($request->order_id, fn($q,$v) =>
+                $q->where('order_id','like',"%$v%")
+            )
+            ->when($request->customer_name, function ($q) use ($request) {
+                $q->whereHas('user', function ($u) use ($request) {
+                    $u->where('first_name', 'like', '%'.$request->customer_name.'%');
+                });
+            })
+            ->when($request->status, fn($q,$v) =>
+                $q->where('status',$v)
+            )
+            ->when($request->payment, fn($q,$v) =>
+                $q->where('payment_status',$v)
+            )
+            ->when($request->from_date, fn($q,$v) =>
+                $q->whereDate('order_date','>=',$v)
+            )
+            ->when($request->to_date, fn($q,$v) =>
+                $q->whereDate('order_date','<=',$v)
+            );
 
-        if ($request->filled('payment_status')) {
-            $query->where('payment_status', $request->payment_status);
-        }
+        return DataTables::of($query)
+            ->addIndexColumn()
+            ->addColumn('customer', fn($o) =>
+                optional($o->user)->first_name ?? '-'
+            )
+            ->editColumn('status', fn($o) =>
+                '<span class="badge bg-info">'.ucfirst($o->status).'</span>'
+            )
+            ->editColumn('created_at', fn ($p) =>
+                $p->created_at->format('d M Y')
+            )
+            ->editColumn('payment_status', fn($o) =>
+                '<span class="badge bg-'.($o->payment_status=='paid'?'success':'danger').'">'
+                .ucfirst($o->payment_status).
+                '</span>'
+            )
+            ->editColumn('total_amount', fn($o) =>
+                '₹'.number_format($o->total_amount,2)
+            )
 
-        if ($request->filled('customer_name')) {
-            $query->whereHas('user', function ($q) use ($request) {
-                $q->where('name', 'like', '%' . $request->customer_name . '%')
-                    ->orWhere('email', 'like', '%' . $request->customer_name . '%');
-            });
-        }
+            ->editColumn('order_date', fn($o) =>
+                \Carbon\Carbon::parse($o->order_date)->format('d/m/Y')
+            )
 
-        $orders = $query->orderBy('order_date', 'desc')->paginate(20);
+            ->addColumn('actions', fn($o) =>
+                '<a href="'.route('orders.list',$o->id).'" class="btn btn-sm btn-primary">
+                    <i class="fa fa-eye"></i>
+                </a>
+                <a href="javascript:void(0)" 
+                    class="text-danger delete-category"
+                    data-id="'.$o->id.'">
+                        <i class="fa fa-trash"></i>
+                </a>'
+            )
 
-        return view('orders.list', compact('orders'));
+            ->rawColumns(['status','payment_status','actions'])
+            ->toJson();
     }
 
     // ✅ Show create order form
@@ -90,7 +136,7 @@ class OrderController extends Controller
         $validated['order_date'] = now();
         // Save the order
         Order::create($validated);
-        return redirect()->route('orders.index')->with('success', 'Order created successfully.');
+        return redirect()->route('orders.list')->with('success', 'Order created successfully.');
     }
 
     // ✅ Show order details
@@ -155,7 +201,7 @@ class OrderController extends Controller
         }
         $order->update($validated);
 
-        return redirect()->route('orders.index')->with('success', 'Order updated successfully.');
+        return redirect()->route('orders.list')->with('success', 'Order updated successfully.');
     }
 
     // ✅ Update only status (quick action)
@@ -178,9 +224,10 @@ class OrderController extends Controller
     // ✅ Delete order
     public function destroy($id)
     {
-        $order = Order::findOrFail($id);
-        $order->delete();
-
-        return redirect()->route('orders.index')->with('success', 'Order deleted successfully.');
+        Order::findOrFail($id)->delete();
+        return response()->json([
+            'status' => true,
+            'message' => 'Order deleted successfully'
+        ]);
     }
 }

@@ -72,7 +72,10 @@ class PaymentGatewayController extends Controller
     public function destroy($id)
     {
         PaymentGateway::findOrFail($id)->delete();
-        return back()->with('success', 'Payment Gateway deleted successfully.');
+        return response()->json([
+            'status' => true,
+            'message' => 'Payment Gateway deleted successfully'
+        ]);
     }
 
     // Toggle Status (AJAX optional)

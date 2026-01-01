@@ -9,8 +9,8 @@
     <div class="sidenav-header">
         <i class="fas fa-times p-3 cursor-pointer text-secondary opacity-5 position-absolute end-0 top-0 d-none d-xl-none"
             aria-hidden="true" id="iconSidenav"></i>
-        <a class="navbar-brand d-flex align-items-center m-0" href="#" target="_blank">
-            <span class="font-weight-bold text-lg">Corporate UI</span>
+        <a class="navbar-brand d-flex align-items-center m-0 p-4" href="#" target="_blank">
+            <span class="font-weight-bold text-lg">Finsova Fintech Pvt Ltd</span>
         </a>
     </div>
 
@@ -75,7 +75,7 @@
                     </div>
                     <i class="fas fa-chevron-down small ms-auto"></i>
                 </a>
-                <div class="collapse {{ is_current_route(['astrologers.create','astrologers.index']) ? 'show' : '' }}" id="collapseAstrologers">
+                <div class="collapse {{ is_current_route(['astrologers.create','astrologers.list']) ? 'show' : '' }}" id="collapseAstrologers">
                     <ul class="nav flex-column ms-3">
                         <li class="nav-item my-1">
                             <a class="nav-link text-white py-2 {{ is_current_route('astrologers.create') ? 'active bg-secondary' : '' }}" href="{{ route('astrologers.create') }}">
@@ -83,7 +83,7 @@
                             </a>
                         </li>
                         <li class="nav-item my-1">
-                            <a class="nav-link text-white py-2 {{ is_current_route('astrologers.index') ? 'active bg-secondary' : '' }}" href="{{ route('astrologers.index') }}">
+                            <a class="nav-link text-white py-2 {{ is_current_route('astrologers.list') ? 'active bg-secondary' : '' }}" href="{{ route('astrologers.list') }}">
                                 List Astrologers
                             </a>
                         </li>
@@ -93,7 +93,7 @@
 
             <!-- Users -->
             <li class="nav-item">
-                <a class="nav-link d-flex align-items-center {{ is_current_route(['users.create','users.index']) ? 'active' : '' }}"
+                <a class="nav-link d-flex align-items-center {{ is_current_route(['users.create','users.list']) ? 'active' : '' }}"
                     data-bs-toggle="collapse" href="#collapseUsers" role="button" aria-expanded="false" aria-controls="collapseUsers">
                     <div class="d-flex align-items-center flex-grow-0">
                         <div class="icon icon-shape icon-sm px-0 text-center d-flex align-items-center justify-content-center">
@@ -123,7 +123,7 @@
                     </div>
                     <i class="fas fa-chevron-down small ms-auto"></i>
                 </a>
-                <div class="collapse {{ is_current_route(['users.create','users.index']) ? 'show' : '' }}" id="collapseUsers">
+                <div class="collapse {{ is_current_route(['users.create','users.list']) ? 'show' : '' }}" id="collapseUsers">
                     <ul class="nav flex-column ms-3">
                         <li class="nav-item my-1">
                             <a class="nav-link text-white py-2 {{ is_current_route('users.create') ? 'active bg-secondary' : '' }}" href="{{ route('users.create') }}">
@@ -131,7 +131,7 @@
                             </a>
                         </li>
                         <li class="nav-item my-1">
-                            <a class="nav-link text-white py-2 {{ is_current_route('users.index') ? 'active bg-secondary' : '' }}" href="{{ route('users.index') }}">
+                            <a class="nav-link text-white py-2 {{ is_current_route('users.list') ? 'active bg-secondary' : '' }}" href="{{ route('users.list') }}">
                                 List Users
                             </a>
                         </li>
@@ -140,7 +140,7 @@
             </li>
             <!-- Categories -->
             <li class="nav-item">
-                <a class="nav-link d-flex align-items-center {{ is_current_route(['categories.create','categories.index']) ? 'active' : '' }}"
+                <a class="nav-link d-flex align-items-center {{ is_current_route(['categories.create','categories.list']) ? 'active' : '' }}"
                     data-bs-toggle="collapse" href="#collapseCategories" role="button" aria-expanded="false" aria-controls="collapseCategories">
                     <div class="d-flex align-items-center flex-grow-0">
                         <div class="icon icon-shape icon-sm px-0 text-center d-flex align-items-center justify-content-center">
@@ -150,7 +150,7 @@
                     </div>
                     <i class="fas fa-chevron-down small ms-auto"></i>
                 </a>
-                <div class="collapse {{ is_current_route(['categories.create','categories.index']) ? 'show' : '' }}" id="collapseCategories">
+                <div class="collapse {{ is_current_route(['categories.create','categories.list']) ? 'show' : '' }}" id="collapseCategories">
                     <ul class="nav flex-column ms-3">
                         <li class="nav-item my-1">
                             <a class="nav-link text-white py-2 {{ is_current_route('categories.create') ? 'active bg-secondary' : '' }}" href="{{ route('categories.create') }}">
@@ -158,7 +158,7 @@
                             </a>
                         </li>
                         <li class="nav-item my-1">
-                            <a class="nav-link text-white py-2 {{ is_current_route('categories.index') ? 'active bg-secondary' : '' }}" href="{{ route('categories.index') }}">
+                            <a class="nav-link text-white py-2 {{ is_current_route('categories.list') ? 'active bg-secondary' : '' }}" href="{{ route('categories.list') }}">
                                 Category List
                             </a>
                         </li>
@@ -167,7 +167,7 @@
             </li>
             <!-- Products -->
             <li class="nav-item">
-                <a class="nav-link d-flex align-items-center {{ is_current_route(['products.create','products.index']) ? 'active' : '' }}"
+                <a class="nav-link d-flex align-items-center {{ is_current_route(['products.create','products.list']) ? 'active' : '' }}"
                     data-bs-toggle="collapse" href="#collapseProducts" role="button" aria-expanded="false" aria-controls="collapseProducts">
                     <div class="d-flex align-items-center flex-grow-0">
                         <div class="icon icon-shape icon-sm px-0 text-center d-flex align-items-center justify-content-center">
@@ -177,7 +177,7 @@
                     </div>
                     <i class="fas fa-chevron-down small ms-auto"></i>
                 </a>
-                <div class="collapse {{ is_current_route(['products.create','products.index']) ? 'show' : '' }}" id="collapseProducts">
+                <div class="collapse {{ is_current_route(['products.create','products.list']) ? 'show' : '' }}" id="collapseProducts">
                     <ul class="nav flex-column ms-3">
                         <li class="nav-item my-1">
                             <a class="nav-link text-white py-2 {{ is_current_route('products.create') ? 'active bg-secondary' : '' }}" href="{{ route('products.create') }}">
@@ -185,7 +185,7 @@
                             </a>
                         </li>
                         <li class="nav-item my-1">
-                            <a class="nav-link text-white py-2 {{ is_current_route('products.index') ? 'active bg-secondary' : '' }}" href="{{ route('products.index') }}">
+                            <a class="nav-link text-white py-2 {{ is_current_route('products.list') ? 'active bg-secondary' : '' }}" href="{{ route('products.list') }}">
                                 Product List
                             </a>
                         </li>
@@ -194,7 +194,7 @@
             </li>
             <!-- Orders -->
             <li class="nav-item">
-                <a class="nav-link d-flex align-items-center {{ is_current_route(['orders.create','orders.index']) ? 'active' : '' }}"
+                <a class="nav-link d-flex align-items-center {{ is_current_route(['orders.create','orders.list']) ? 'active' : '' }}"
                     data-bs-toggle="collapse" href="#collapseOrders" role="button" aria-expanded="false" aria-controls="collapseOrders">
                     <div class="d-flex align-items-center flex-grow-0">
                         <div class="icon icon-shape icon-sm px-0 text-center d-flex align-items-center justify-content-center">
@@ -204,7 +204,7 @@
                     </div>
                     <i class="fas fa-chevron-down small ms-auto"></i>
                 </a>
-                <div class="collapse {{ is_current_route(['orders.create','orders.index']) ? 'show' : '' }}" id="collapseOrders">
+                <div class="collapse {{ is_current_route(['orders.create','orders.list']) ? 'show' : '' }}" id="collapseOrders">
                     <ul class="nav flex-column ms-3">
                         <li class="nav-item my-1">
                             <a class="nav-link text-white py-2 {{ is_current_route('orders.create') ? 'active bg-secondary' : '' }}" href="{{ route('orders.create') }}">
@@ -212,7 +212,7 @@
                             </a>
                         </li>
                         <li class="nav-item my-1">
-                            <a class="nav-link text-white py-2 {{ is_current_route('orders.index') ? 'active bg-secondary' : '' }}" href="{{ route('orders.index') }}">
+                            <a class="nav-link text-white py-2 {{ is_current_route('orders.list') ? 'active bg-secondary' : '' }}" href="{{ route('orders.list') }}">
                                 Order List
                             </a>
                         </li>
@@ -221,7 +221,7 @@
             </li>
             <!-- Coupons -->
             <li class="nav-item">
-                <a class="nav-link d-flex align-items-center {{ is_current_route(['coupons.create','coupons.index']) ? 'active' : '' }}"
+                <a class="nav-link d-flex align-items-center {{ is_current_route(['coupons.create','coupons.list']) ? 'active' : '' }}"
                     data-bs-toggle="collapse" href="#collapseCoupons" role="button" aria-expanded="false" aria-controls="collapseCoupons">
                     <div class="d-flex align-items-center flex-grow-0">
                         <div class="icon icon-shape icon-sm px-0 text-center d-flex align-items-center justify-content-center">
@@ -231,7 +231,7 @@
                     </div>
                     <i class="fas fa-chevron-down small ms-auto"></i>
                 </a>
-                <div class="collapse {{ is_current_route(['coupons.create','coupons.index']) ? 'show' : '' }}" id="collapseCoupons">
+                <div class="collapse {{ is_current_route(['coupons.create','coupons.list']) ? 'show' : '' }}" id="collapseCoupons">
                     <ul class="nav flex-column ms-3">
                         <li class="nav-item my-1">
                             <a class="nav-link text-white py-2 {{ is_current_route('coupons.create') ? 'active bg-secondary' : '' }}" href="{{ route('coupons.create') }}">
@@ -239,7 +239,7 @@
                             </a>
                         </li>
                         <li class="nav-item my-1">
-                            <a class="nav-link text-white py-2 {{ is_current_route('coupons.index') ? 'active bg-secondary' : '' }}" href="{{ route('coupons.index') }}">
+                            <a class="nav-link text-white py-2 {{ is_current_route('coupons.list') ? 'active bg-secondary' : '' }}" href="{{ route('coupons.list') }}">
                                 Coupon List
                             </a>
                         </li>
@@ -249,7 +249,7 @@
             
             <!-- Bookings -->
             <li class="nav-item">
-                <a class="nav-link d-flex align-items-center {{ is_current_route(['bookings.create','bookings.index']) ? 'active' : '' }}"
+                <a class="nav-link d-flex align-items-center {{ is_current_route(['bookings.create','bookings.list']) ? 'active' : '' }}"
                     data-bs-toggle="collapse" href="#collapseBookings" role="button" aria-expanded="false" aria-controls="collapseBookings">
                     <div class="d-flex align-items-center flex-grow-0">
                         <div class="icon icon-shape icon-sm px-0 text-center d-flex align-items-center justify-content-center">
@@ -259,7 +259,7 @@
                     </div>
                     <i class="fas fa-chevron-down small ms-auto"></i>
                 </a>
-                <div class="collapse {{ is_current_route(['bookings.create','bookings.index']) ? 'show' : '' }}" id="collapseBookings">
+                <div class="collapse {{ is_current_route(['bookings.create','bookings.list']) ? 'show' : '' }}" id="collapseBookings">
                     <ul class="nav flex-column ms-3">
                         <li class="nav-item my-1">
                             <a class="nav-link text-white py-2 {{ is_current_route('bookings.create') ? 'active bg-secondary' : '' }}" href="{{ route('bookings.create') }}">
@@ -267,14 +267,64 @@
                             </a>
                         </li>
                         <li class="nav-item my-1">
-                            <a class="nav-link text-white py-2 {{ is_current_route('bookings.index') ? 'active bg-secondary' : '' }}" href="{{ route('bookings.index') }}">
+                            <a class="nav-link text-white py-2 {{ is_current_route('bookings.list') ? 'active bg-secondary' : '' }}" href="{{ route('bookings.list') }}">
                                 Booking List
                             </a>
                         </li>
                     </ul>
                 </div>
             </li>
-            
+            <!-- Payment Gateways -->
+            <li class="nav-item">
+                <a class="nav-link d-flex align-items-center {{ is_current_route(['payment_gateways.create','payment_gateways.list']) ? 'active' : '' }}"
+                    data-bs-toggle="collapse" href="#collapsePaymnetGateways" role="button" aria-expanded="false" aria-controls="collapsePaymnetGateways">
+                    <div class="d-flex align-items-center flex-grow-0">
+                        <div class="icon icon-shape icon-sm px-0 text-center d-flex align-items-center justify-content-center">
+                            <i class="fas fa-tags fa-lg"></i> <!-- Or SVG icon like in Users -->
+                        </div>
+                        <span class="nav-link-text ms-1">Paymnet Gateways</span>
+                    </div>
+                    <i class="fas fa-chevron-down small ms-auto"></i>
+                </a>
+                <div class="collapse {{ is_current_route(['payment_gateways.create','payment_gateways.list']) ? 'show' : '' }}" id="collapsePaymnetGateways">
+                    <ul class="nav flex-column ms-3">
+                        <li class="nav-item my-1">
+                            <a class="nav-link text-white py-2 {{ is_current_route('payment_gateways.create') ? 'active bg-secondary' : '' }}" href="{{ route('payment_gateways.create') }}">
+                                Add Payment Gateway
+                            </a>
+                        </li>
+                        <li class="nav-item my-1">
+                            <a class="nav-link text-white py-2 {{ is_current_route('payment_gateways.list') ? 'active bg-secondary' : '' }}" href="{{ route('payment_gateways.list') }}">
+                                Payment Gateway List
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+            <!-- Wishlist -->
+            <li class="nav-item">
+                <a class="nav-link {{ is_current_route('wishlists') ? 'active' : '' }}" href="{{ route('wishlists.list') }}">
+                    <div class="icon icon-shape icon-sm px-0 text-center d-flex align-items-center justify-content-center">
+                        <svg width="30px" height="30px" viewBox="0 0 48 48" version="1.1"
+                            xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                            <title>wishlist</title>
+                        </svg>
+                    </div>
+                    <span class="nav-link-text ms-1">Wishlist</span>
+                </a>
+            </li>
+            <!-- Cart Items -->
+            <li class="nav-item">
+                <a class="nav-link {{ is_current_route('cartitems') ? 'active' : '' }}" href="{{ route('cartitems.list') }}">
+                    <div class="icon icon-shape icon-sm px-0 text-center d-flex align-items-center justify-content-center">
+                        <svg width="30px" height="30px" viewBox="0 0 48 48" version="1.1"
+                            xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+                            <title>cartitems</title>
+                        </svg>
+                    </div>
+                    <span class="nav-link-text ms-1">Cart Items</span>
+                </a>
+            </li>
         </ul>
     </div>
 </aside>

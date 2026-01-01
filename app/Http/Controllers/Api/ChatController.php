@@ -69,41 +69,91 @@ class ChatController extends Controller
     // ===============================
     // Conversations List (Messages Page)
     // ===============================
+    // public function conversations(Request $request)
+    // {
+    //     $request->validate([
+    //         'user_id' => 'required'
+    //     ]);
+
+    //     $userId = $request->user_id;
+
+    //     $chats = ChatMessage::where('user_id', $userId)
+    //         ->with('astrologer:id,first_name,last_name,profile_photo')
+    //         ->get();
+
+    //     $data = $chats->map(function ($chat) {
+    //         $messages = json_decode($chat->messages, true) ?? [];
+
+    //         $unseenCount = collect($messages)->where(
+    //             fn ($m) => $m['sender'] === 'astrologer' && empty($m['seen'])
+    //         )->count();
+
+    //         $lastMessage = end($messages);
+
+    //         return [
+    //             'astrologer_id'   => $chat->astrologer_id,
+    //             'astrologer_name' => $chat->astrologer
+    //                 ? $chat->astrologer->first_name . ' ' . $chat->astrologer->last_name
+    //                 : '',
+    //             'profile_photo'   => $chat->astrologer->profile_photo ?? null,
+    //             'last_message'    => $lastMessage['text'] ?? '',
+    //             'unseen_count'    => $unseenCount,
+    //             'updated_at'      => $chat->updated_at,
+    //         ];
+    //     })
+    //     ->sortByDesc('unseen_count')
+    //     ->sortByDesc('updated_at')
+    //     ->values();
+
+    //     return response()->json($data);
+    // }
+
     public function conversations(Request $request)
     {
         $request->validate([
-            'user_id' => 'required'
+            'viewer_id' => 'required',
+            'viewer_type' => 'required|in:user,astrologer'
         ]);
 
-        $userId = $request->user_id;
+        if ($request->viewer_type === 'user') {
+            $chats = ChatMessage::where('user_id', $request->viewer_id)
+                ->with('astrologer:id,first_name,last_name,profile_photo')
+                ->get();
+        } else {
+            $chats = ChatMessage::where('astrologer_id', $request->viewer_id)
+                ->with('user:id,first_name,last_name,profile_photo')
+                ->get();
+        }
 
-        $chats = ChatMessage::where('user_id', $userId)->get();
-
-        $data = $chats->map(function ($chat) {
+        $data = $chats->map(function ($chat) use ($request) {
             $messages = json_decode($chat->messages, true) ?? [];
 
-            // unseen astrologer messages
-            $unseenCount = collect($messages)->where(
-                fn($m) => $m['sender'] === 'astrologer' && empty($m['seen'])
+            $unseenCount = collect($messages)->where(fn ($m) =>
+                $m['sender'] !== $request->viewer_type && empty($m['seen'])
             )->count();
 
             $lastMessage = end($messages);
 
             return [
+                'user_id'       => $chat->user_id,
                 'astrologer_id' => $chat->astrologer_id,
-                'last_message' => $lastMessage['text'] ?? '',
-                'unseen_count' => $unseenCount,
-                'updated_at' => $chat->updated_at,
+                'name'          => $request->viewer_type === 'user'
+                    ? optional($chat->astrologer)->first_name . ' ' . optional($chat->astrologer)->last_name
+                    : optional($chat->user)->first_name . ' ' . optional($chat->user)->last_name,
+                'profile_photo' => $request->viewer_type === 'user'
+                    ? $chat->astrologer->profile_photo ?? null
+                    : $chat->user->profile_photo ?? null,
+                'last_message'  => $lastMessage['text'] ?? '',
+                'unseen_count'  => $unseenCount,
+                'updated_at'    => $chat->updated_at,
             ];
         })
-            // 🔥 WhatsApp style sorting
-            ->sortByDesc('unseen_count')
-            ->sortByDesc('updated_at')
-            ->values();
+        ->sortByDesc('unseen_count')
+        ->sortByDesc('updated_at')
+        ->values();
 
         return response()->json($data);
     }
-
 
     // ===============================
     // Navbar Unseen Count
@@ -111,18 +161,24 @@ class ChatController extends Controller
     public function unseenCount(Request $request)
     {
         $request->validate([
-            'user_id' => 'required'
+            'viewer_id'   => 'required',
+            'viewer_type' => 'required|in:user,astrologer'
         ]);
 
         $count = 0;
 
-        $chats = ChatMessage::where('user_id', $request->user_id)->get();
+        $chats = $request->viewer_type === 'user'
+            ? ChatMessage::where('user_id', $request->viewer_id)->get()
+            : ChatMessage::where('astrologer_id', $request->viewer_id)->get();
 
         foreach ($chats as $chat) {
             $messages = json_decode($chat->messages, true) ?? [];
 
             foreach ($messages as $msg) {
-                if ($msg['sender'] === 'astrologer' && empty($msg['seen'])) {
+                if (
+                    $msg['sender'] !== $request->viewer_type &&
+                    empty($msg['seen'])
+                ) {
                     $count++;
                 }
             }
@@ -131,15 +187,15 @@ class ChatController extends Controller
         return response()->json(['count' => $count]);
     }
 
-
     // ===============================
     // Mark Messages As Seen
     // ===============================
     public function markSeen(Request $request)
     {
         $request->validate([
+            'viewer_type' => 'required|in:user,astrologer',
             'user_id' => 'required',
-            'astrologer_id' => 'required'
+            'astrologer_id' => 'required',
         ]);
 
         $chat = ChatMessage::where('user_id', $request->user_id)
@@ -153,7 +209,7 @@ class ChatController extends Controller
         $messages = json_decode($chat->messages, true) ?? [];
 
         foreach ($messages as &$msg) {
-            if ($msg['sender'] === 'astrologer') {
+            if ($msg['sender'] !== $request->viewer_type) {
                 $msg['seen'] = true;
             }
         }

@@ -104,7 +104,7 @@
         }
     </style>
     <main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg">
-        <x-app.navbar title="Products" subtitle="Add New Product" titleUrl="{{ route('products.index') }}"/>
+        <x-app.navbar title="Products" subtitle="Add New Product" titleUrl="{{ route('products.list') }}"/>
         <div class="container-fluid py-4 px-5">
             <div class="card shadow-lg p-4 rounded-3">
                 <h4 class="mb-4">Add New Product</h4>

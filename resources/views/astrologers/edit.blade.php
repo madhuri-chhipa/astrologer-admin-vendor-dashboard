@@ -1,6 +1,6 @@
 <x-app-layout>
     <main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg">
-        <x-app.navbar title="Astrologers" subtitle="Edit Astrologer" titleUrl="{{ route('astrologers.index') }}" />
+        <x-app.navbar title="Astrologers" subtitle="Edit Astrologer" titleUrl="{{ route('astrologers.list') }}" />
 
         <div class="container-fluid py-4 px-5">
             <div class="card shadow-lg p-4 rounded-3">
@@ -102,7 +102,7 @@
 
                             @if ($astrologer->profile_photo)
                                 <div class="mt-2">
-                                    <img src="{{ asset('storage/' . $astrologer->profile_photo) }}" width="100" class="rounded">
+                                    <img src="{{ asset($astrologer->profile_photo) }}" width="100" class="rounded">
                                 </div>
                             @endif
                         </div>
